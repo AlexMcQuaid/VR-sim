@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Functional Vision Simulator v8.4.1</title>
+<title>Functional Vision Simulator v8.4.2</title>
 <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
 
 <style>
@@ -100,7 +100,7 @@ summary {
 <body>
 
 <div id="panel">
-    <strong>Functional Vision Simulator v8.4.1</strong>
+    <strong>Functional Vision Simulator v8.4.2</strong>
 
     <div class="line">
         <button id="enterVR">Enter VR</button>
@@ -1262,7 +1262,7 @@ function installVisionShader() {
                     vec2(1.0)/textureSize;
 
                 float radius=
-                    1.0+blurAmount*18.0;
+                    19.0*pow(blurAmount,1.35);
 
                 vec3 sum=vec3(0.0);
                 float total=0.0;
@@ -1294,7 +1294,11 @@ function installVisionShader() {
                     }
                 }
 
-                return sum/max(total,0.001);
+                // The capture target stores linear RGB; the headset output is sRGB.
+                vec3 linearColor=max(sum/max(total,0.001),vec3(0.0));
+                return mix(12.92*linearColor,
+                    1.055*pow(linearColor,vec3(1.0/2.4))-0.055,
+                    step(vec3(0.0031308),linearColor));
             }
 
             void main() {
@@ -1444,6 +1448,8 @@ function installVisionShader() {
 
         const u=visionUniforms;
 
+        // Force per-eye sampler and projection-dependent uniform uploads.
+        visionMesh.material.uniformsNeedUpdate=true;
         u.blurActive.value=0;
 
         if(
@@ -1619,9 +1625,14 @@ function disposeBlurFrames() {
 
 function copyCaptureCamera(source,destination) {
 
-    source.updateWorldMatrix(true,false);
+    // XR eye cameras already carry their world transforms from WebXR.
+    // Updating them as ordinary cameras can discard the rig transform.
+    if(!scene.renderer.xr.isPresenting) {
+        source.updateWorldMatrix(true,false);
+    }
 
     destination.matrixAutoUpdate=false;
+    destination.matrixWorldAutoUpdate=false;
 
     destination.matrix.copy(source.matrixWorld);
 
@@ -1718,6 +1729,10 @@ function captureBlurScene() {
 
         if(presenting) {
 
+            // Synchronize the eye cameras with the current scene camera/rig.
+            if(xr.cameraAutoUpdate && typeof xr.updateCamera==='function') {
+                xr.updateCamera(scene.camera);
+            }
             const xrCamera=xr.getCamera();
 
             if(
@@ -4260,7 +4275,7 @@ function initialize() {
     setEnvironmentMode();
 
     console.log(
-        'Functional Vision Simulator v8.4.1 initialized'
+        'Functional Vision Simulator v8.4.2 initialized'
     );
 }
 
