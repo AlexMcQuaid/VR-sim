@@ -3,89 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Functional Vision Simulator v8.3</title>
+<title>Functional Vision Simulator v8.4</title>
 <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
 
 <style>
 body {
-    margin: 0;
-    background: #15191d;
-    color: white;
-    font-family: system-ui, sans-serif;
+    margin:0;
+    background:#15191d;
+    color:white;
+    font-family:system-ui,sans-serif;
 }
 
 #panel {
-    position: fixed;
-    top: 12px;
-    left: 12px;
-    z-index: 20;
-    background: #17212bed;
-    padding: 15px;
-    border-radius: 12px;
-    width: 290px;
-    max-width: calc(100vw - 54px);
-    max-height: calc(100vh - 54px);
-    overflow-y: auto;
+    position:fixed;
+    top:12px;
+    left:12px;
+    z-index:20;
+    background:#17212bed;
+    padding:15px;
+    border-radius:12px;
+    width:290px;
+    max-width:calc(100vw - 54px);
+    max-height:calc(100vh - 54px);
+    overflow-y:auto;
 }
 
 button {
-    border: 0;
-    border-radius: 7px;
-    padding: 10px;
-    font: inherit;
-    cursor: pointer;
-    background: #467fa9;
-    color: white;
+    border:0;
+    border-radius:7px;
+    padding:10px;
+    font:inherit;
+    cursor:pointer;
+    background:#467fa9;
+    color:white;
 }
 
 button:disabled {
-    opacity: .4;
-    cursor: default;
+    opacity:.4;
+    cursor:default;
 }
 
 .line {
-    display: flex;
-    gap: 8px;
-    margin: 10px 0;
+    display:flex;
+    gap:8px;
+    margin:10px 0;
 }
 
 .line button {
-    flex: 1;
+    flex:1;
 }
 
 label {
-    display: block;
-    margin: 10px 0;
+    display:block;
+    margin:10px 0;
 }
 
 input[type=range] {
-    width: 100%;
+    width:100%;
 }
 
 .small {
-    font-size: 12px;
-    color: #d0d8de;
-    margin-top: 9px;
+    font-size:12px;
+    color:#d0d8de;
+    margin-top:9px;
 }
 
 .browserPage {
-    display: none;
+    display:none;
 }
 
 .browserPage.active {
-    display: block;
+    display:block;
 }
 
 details {
-    margin: 10px 0;
-    padding: 10px;
-    border: 1px solid #526473;
-    border-radius: 8px;
+    margin:10px 0;
+    padding:10px;
+    border:1px solid #526473;
+    border-radius:8px;
 }
 
 summary {
-    cursor: pointer;
-    font-weight: 600;
+    cursor:pointer;
+    font-weight:600;
+}
+
+.emergency {
+    background:#a83232;
+    width:100%;
+    font-weight:bold;
+    margin-top:8px;
 }
 </style>
 </head>
@@ -93,12 +100,16 @@ summary {
 <body>
 
 <div id="panel">
-    <strong>Functional Vision Simulator v8.3</strong>
+    <strong>Functional Vision Simulator v8.4</strong>
 
     <div class="line">
         <button id="enterVR">Enter VR</button>
         <button id="enterAR">Enter AR</button>
     </div>
+
+    <button id="emergency" class="emergency">
+        STOP SIMULATION
+    </button>
 
     <div class="line">
         <button data-page="vision">Vision</button>
@@ -127,73 +138,57 @@ summary {
         </details>
 
         <details>
+            <summary>Visual clarity</summary>
+
+            <label>
+                Visual blur:
+                <span id="blurVal">0%</span>
+                <input id="blur" type="range"
+                    min="0" max="100" step="5" value="0">
+            </label>
+
+            <label>
+                Contrast sensitivity:
+                <span id="contrastVal">100%</span>
+                <input id="contrast" type="range"
+                    min="0" max="100" step="5" value="100">
+            </label>
+
+            <label>
+                Cloudiness:
+                <span id="hazeVal">0%</span>
+                <input id="haze" type="range"
+                    min="0" max="100" step="5" value="0">
+            </label>
+
+            <div id="clarityNotice" class="small">
+                Illustrative vision effects, not clinical measurements.
+            </div>
+        </details>
+
+        <details>
+            <summary>Glare</summary>
+
+            <label>
+                Glare intensity:
+                <span id="glareVal">0%</span>
+                <input id="glare" type="range"
+                    min="0" max="100" step="5" value="0">
+            </label>
+        </details>
+
+        <details>
             <summary>Blind spot 1</summary>
-
-            <label>
-                <input id="spot1Enabled" type="checkbox">
-                Enable blind spot
-            </label>
-
-            <label>
-                Size: <span id="spot1SizeVal"></span>
-                <input id="spot1Size" type="range"
-                    min="2" max="30" step="1" value="12">
-            </label>
-
-            <label>
-                Opacity: <span id="spot1OpacityVal"></span>
-                <input id="spot1Opacity" type="range"
-                    min="0" max="100" step="5" value="85">
-            </label>
-
-            <label>
-                Horizontal: <span id="spot1XVal"></span>
-                <input id="spot1X" type="range"
-                    min="-45" max="45" step="5" value="-15">
-            </label>
-
-            <label>
-                Vertical: <span id="spot1YVal"></span>
-                <input id="spot1Y" type="range"
-                    min="-45" max="45" step="5" value="-5">
-            </label>
+            <div id="browserSpot1"></div>
         </details>
 
         <details>
             <summary>Blind spot 2</summary>
-
-            <label>
-                <input id="spot2Enabled" type="checkbox">
-                Enable blind spot
-            </label>
-
-            <label>
-                Size: <span id="spot2SizeVal"></span>
-                <input id="spot2Size" type="range"
-                    min="2" max="30" step="1" value="7">
-            </label>
-
-            <label>
-                Opacity: <span id="spot2OpacityVal"></span>
-                <input id="spot2Opacity" type="range"
-                    min="0" max="100" step="5" value="85">
-            </label>
-
-            <label>
-                Horizontal: <span id="spot2XVal"></span>
-                <input id="spot2X" type="range"
-                    min="-45" max="45" step="5" value="20">
-            </label>
-
-            <label>
-                Vertical: <span id="spot2YVal"></span>
-                <input id="spot2Y" type="range"
-                    min="-45" max="45" step="5" value="10">
-            </label>
+            <div id="browserSpot2"></div>
         </details>
 
         <details>
-            <summary>Viewing distance and glare</summary>
+            <summary>Useful viewing distance</summary>
 
             <label>
                 <input id="distanceEnabled" type="checkbox">
@@ -209,13 +204,7 @@ summary {
 
             <div id="distanceNotice" class="small">
                 VR distance-dependent contrast reduction.
-                Not optical blur.
             </div>
-
-            <label>
-                <input id="glare" type="checkbox">
-                Strong glare
-            </label>
         </details>
 
         <div class="line">
@@ -226,6 +215,7 @@ summary {
     </section>
 
     <section id="browser-lighting" class="browserPage">
+
         <div class="line">
             <button data-light="morning">Morning</button>
             <button data-light="afternoon">Afternoon</button>
@@ -240,13 +230,16 @@ summary {
             <button id="browserFloor">Floor lamp: OFF</button>
             <button id="browserCeiling">Overhead: OFF</button>
         </div>
+
     </section>
 
     <section id="browser-environment" class="browserPage">
+
         <label>
             <input id="motion" type="checkbox" checked>
             Moving person (VR)
         </label>
+
     </section>
 
     <div id="status" class="small">SIMULATION ON</div>
@@ -254,8 +247,13 @@ summary {
     <div id="lightingStatus" class="small">Lighting: Afternoon</div>
 
     <div class="small">
-        Left wrist: summon or return tablet.
-        Pinch tablet handle to move.
+        Left wrist: summon, return or stop simulation.
+        Pinch and rotate your hand to reposition the tablet.
+    </div>
+
+    <div class="small">
+        Test severe visual restrictions while stationary.
+        Use a clear supervised training area.
     </div>
 </div>
 
@@ -264,8 +262,6 @@ summary {
     background="color:#b8cbd5"
     xr-mode-ui="enabled:false"
     webxr="optionalFeatures:hand-tracking,local-floor,bounded-floor">
-
-    <!-- VIRTUAL ROOM -->
 
     <a-entity id="virtualRoom">
 
@@ -288,7 +284,7 @@ summary {
             light="type:point;color:#ffe0a0;intensity:0;distance:5;decay:2">
         </a-entity>
 
-        <!-- Floor and walls -->
+        <!-- FLOOR AND WALLS -->
 
         <a-plane rotation="-90 0 0"
             width="8" height="8" color="#927b65">
@@ -330,7 +326,7 @@ summary {
             color="#f4f0e8">
         </a-box>
 
-        <!-- Window -->
+        <!-- WINDOW -->
 
         <a-entity position="-1.9 1.85 -3.94">
 
@@ -379,7 +375,7 @@ summary {
 
         </a-entity>
 
-        <!-- Rug -->
+        <!-- RUG -->
 
         <a-plane position="0 0.012 -1.7"
             rotation="-90 0 0"
@@ -391,7 +387,7 @@ summary {
             width="3.2" height="2.2" color="#bcb8a8">
         </a-plane>
 
-        <!-- Sofa -->
+        <!-- SOFA -->
 
         <a-entity id="sofa" position="0 0 -3.05">
 
@@ -455,7 +451,7 @@ summary {
 
         </a-entity>
 
-        <!-- Coffee table -->
+        <!-- COFFEE TABLE -->
 
         <a-entity id="coffeeTable" position="0 0 -1.55">
 
@@ -505,9 +501,8 @@ summary {
                 position="-0.37 0.54 0.13"
                 pinch-grabbable>
 
-                <a-box width="0.095"
-                    height="0.035" depth="0.23"
-                    color="#24272b">
+                <a-box width="0.095" height="0.035"
+                    depth="0.23" color="#24272b">
                 </a-box>
 
                 <a-cylinder position="0 0.022 -0.07"
@@ -524,7 +519,7 @@ summary {
 
         </a-entity>
 
-        <!-- Television -->
+        <!-- TELEVISION -->
 
         <a-entity position="0 0 1.15">
 
@@ -555,47 +550,41 @@ summary {
 
         </a-entity>
 
-        <!-- Side table -->
+        <!-- SIDE TABLE -->
 
         <a-entity position="2.05 0 -2.65">
 
             <a-cylinder position="0 0.53 0"
-                radius="0.32" height="0.07"
-                color="#795a41">
+                radius="0.32" height="0.07" color="#795a41">
             </a-cylinder>
 
             <a-cylinder position="0 0.27 0"
-                radius="0.055" height="0.52"
-                color="#5a4535">
+                radius="0.055" height="0.52" color="#5a4535">
             </a-cylinder>
 
             <a-cylinder position="0 0.04 0"
-                radius="0.23" height="0.08"
-                color="#5a4535">
+                radius="0.23" height="0.08" color="#5a4535">
             </a-cylinder>
 
         </a-entity>
 
-        <!-- Floor lamp -->
+        <!-- FLOOR LAMP -->
 
         <a-entity id="lamp" position="2.55 0 -3.25">
 
             <a-cylinder position="0 0.045 0"
-                radius="0.21" height="0.09"
-                color="#353a3e">
+                radius="0.21" height="0.09" color="#353a3e">
             </a-cylinder>
 
             <a-cylinder position="0 0.85 0"
-                radius="0.025" height="1.65"
-                color="#353a3e">
+                radius="0.025" height="1.65" color="#353a3e">
             </a-cylinder>
 
             <a-cone id="lampShade"
                 position="0 1.76 0"
                 radius-bottom="0.31"
                 radius-top="0.17"
-                height="0.43"
-                color="#d9c9ad">
+                height="0.43" color="#d9c9ad">
             </a-cone>
 
             <a-box id="floorSwitch"
@@ -614,10 +603,9 @@ summary {
 
         </a-entity>
 
-        <!-- Bookshelf -->
+        <!-- BOOKSHELF -->
 
-        <a-entity position="3.35 0 -1.4"
-            rotation="0 -90 0">
+        <a-entity position="3.35 0 -1.4" rotation="0 -90 0">
 
             <a-box position="-0.6 1.0 0"
                 width="0.10" height="2" depth="0.43"
@@ -653,7 +641,7 @@ summary {
 
         </a-entity>
 
-        <!-- Plant -->
+        <!-- PLANT -->
 
         <a-entity position="-2.9 0 -2.9">
 
@@ -664,28 +652,24 @@ summary {
             </a-cylinder>
 
             <a-cylinder position="0 0.78 0"
-                radius="0.025" height="0.9"
-                color="#506b39">
+                radius="0.025" height="0.9" color="#506b39">
             </a-cylinder>
 
             <a-sphere position="-0.22 1.0 0"
-                scale="0.36 0.18 0.20"
-                color="#547c49">
+                scale="0.36 0.18 0.20" color="#547c49">
             </a-sphere>
 
             <a-sphere position="0.24 1.12 0"
-                scale="0.36 0.18 0.20"
-                color="#416c40">
+                scale="0.36 0.18 0.20" color="#416c40">
             </a-sphere>
 
             <a-sphere position="0 1.36 0"
-                scale="0.25 0.35 0.22"
-                color="#64884d">
+                scale="0.25 0.35 0.22" color="#64884d">
             </a-sphere>
 
         </a-entity>
 
-        <!-- Wall art -->
+        <!-- WALL ART -->
 
         <a-entity position="1.85 2.15 -3.92">
 
@@ -694,8 +678,7 @@ summary {
             </a-box>
 
             <a-plane position="0 0 0.03"
-                width="0.94" height="0.61"
-                color="#c2c8b5">
+                width="0.94" height="0.61" color="#c2c8b5">
             </a-plane>
 
             <a-circle position="-0.20 0.13 0.035"
@@ -711,7 +694,7 @@ summary {
 
         </a-entity>
 
-        <!-- Moving person -->
+        <!-- MOVING PERSON -->
 
         <a-entity id="person" position="2 0 -0.4">
 
@@ -720,23 +703,20 @@ summary {
             </a-sphere>
 
             <a-cylinder position="0 1.02 0"
-                radius="0.26" height="1.05"
-                color="#405b72">
+                radius="0.26" height="1.05" color="#405b72">
             </a-cylinder>
 
             <a-cylinder position="-0.13 0.32 0"
-                radius="0.095" height="0.62"
-                color="#333c47">
+                radius="0.095" height="0.62" color="#333c47">
             </a-cylinder>
 
             <a-cylinder position="0.13 0.32 0"
-                radius="0.095" height="0.62"
-                color="#333c47">
+                radius="0.095" height="0.62" color="#333c47">
             </a-cylinder>
 
         </a-entity>
 
-        <!-- Grabbable cube -->
+        <!-- GRABBABLE CUBE -->
 
         <a-box id="near"
             position="-0.4 1.2 -0.65"
@@ -745,18 +725,16 @@ summary {
             pinch-grabbable>
         </a-box>
 
-        <!-- Ceiling light and switch -->
+        <!-- CEILING LIGHT AND SWITCH -->
 
         <a-cylinder position="0 3.08 -1.5"
-            radius="0.27" height="0.12"
-            color="#e5dcc6">
+            radius="0.27" height="0.12" color="#e5dcc6">
         </a-cylinder>
 
-        <a-entity position="-3.90 1.25 -1.5"
-            rotation="0 90 0">
+        <a-entity position="-3.90 1.25 -1.5" rotation="0 90 0">
 
-            <a-box width="0.22" height="0.27"
-                depth="0.045" color="#f1eee8">
+            <a-box width="0.22" height="0.27" depth="0.045"
+                color="#f1eee8">
             </a-box>
 
             <a-box id="ceilingSwitch"
@@ -783,7 +761,7 @@ summary {
         visible="false"
         scale="0.65 0.65 0.65">
 
-        <a-box width="0.44" height="0.23"
+        <a-box width="0.44" height="0.32"
             depth="0.018" color="#172c3a">
         </a-box>
 
@@ -815,9 +793,9 @@ summary {
             material="shader:flat">
         </a-box>
 
-        <a-text value="PINCH TO MOVE"
+        <a-text value="PINCH TO MOVE / ROTATE"
             align="center"
-            width="0.48"
+            width="0.43"
             position="0 -0.21 0.022"
             color="#fff">
         </a-text>
@@ -847,11 +825,13 @@ summary {
     <!-- CAMERA -->
 
     <a-entity id="rig">
+
         <a-camera id="cam"
             position="0 1.6 0"
             look-controls
             wasd-controls>
         </a-camera>
+
     </a-entity>
 
 </a-scene>
@@ -861,20 +841,25 @@ summary {
 const $ = s => document.querySelector(s);
 const scene = $('a-scene');
 
-const clamp = (v, min, max) =>
-    Math.max(min, Math.min(max, v));
-
-const radians = d => d * Math.PI / 180;
+const clamp = (v,min,max) =>
+    Math.max(min,Math.min(max,v));
 
 /* =====================================================
    APPLICATION STATE
    ===================================================== */
 
 let simOn = true;
-let useful = 0.5;
+
+let useful = .5;
 let distanceEnabled = false;
+
 let fieldPercent = 100;
 let centralLoss = 0;
+
+let blurAmount = 0;
+let contrastAmount = 100;
+let hazeAmount = 0;
+let glareAmount = 0;
 
 let lightingMode = 'afternoon';
 let floorOn = false;
@@ -884,21 +869,23 @@ let currentPage = 'vision';
 let visionPage = 'main';
 let tabletHeld = null;
 
+let blurFailed = false;
+
 function createSpots() {
     return [
         {
-            enabled: false,
-            size: 12,
-            opacity: 85,
-            x: -15,
-            y: -5
+            enabled:false,
+            size:12,
+            opacity:85,
+            x:-15,
+            y:-5
         },
         {
-            enabled: false,
-            size: 7,
-            opacity: 85,
-            x: 20,
-            y: 10
+            enabled:false,
+            size:7,
+            opacity:85,
+            x:20,
+            y:10
         }
     ];
 }
@@ -906,76 +893,115 @@ function createSpots() {
 let spots = createSpots();
 
 const presets = {
-    morning: {
-        ambient: .48,
-        ambientColor: '#ffe2c0',
-        sun: 1.25,
-        sunColor: '#ffbb79',
-        sunPosition: '-3 2 -1',
-        window: '#edb875',
-        background: '#e5b993'
+    morning:{
+        ambient:.48,
+        ambientColor:'#ffe2c0',
+        sun:1.25,
+        sunColor:'#ffbb79',
+        sunPosition:'-3 2 -1',
+        window:'#edb875',
+        background:'#e5b993'
     },
 
-    afternoon: {
-        ambient: .85,
-        ambientColor: '#ffffff',
-        sun: 1.1,
-        sunColor: '#ffffff',
-        sunPosition: '-2 5 -2',
-        window: '#8db8d0',
-        background: '#b8cbd5'
+    afternoon:{
+        ambient:.85,
+        ambientColor:'#ffffff',
+        sun:1.1,
+        sunColor:'#ffffff',
+        sunPosition:'-2 5 -2',
+        window:'#8db8d0',
+        background:'#b8cbd5'
     },
 
-    dusk: {
-        ambient: .24,
-        ambientColor: '#b7b5d4',
-        sun: .42,
-        sunColor: '#ff9865',
-        sunPosition: '-3 1 -1',
-        window: '#aa7590',
-        background: '#806f90'
+    dusk:{
+        ambient:.24,
+        ambientColor:'#b7b5d4',
+        sun:.42,
+        sunColor:'#ff9865',
+        sunPosition:'-3 1 -1',
+        window:'#aa7590',
+        background:'#806f90'
     },
 
-    night: {
-        ambient: .10,
-        ambientColor: '#9aaccd',
-        sun: .03,
-        sunColor: '#a4b8de',
-        sunPosition: '-2 4 -2',
-        window: '#17243c',
-        background: '#111a2b'
+    night:{
+        ambient:.10,
+        ambientColor:'#9aaccd',
+        sun:.03,
+        sunColor:'#a4b8de',
+        sunPosition:'-2 4 -2',
+        window:'#17243c',
+        background:'#111a2b'
     }
 };
+
+/* =====================================================
+   BROWSER BLIND SPOT CONTROLS
+   ===================================================== */
+
+for(let n=1;n<=2;n++) {
+
+    $('#browserSpot'+n).innerHTML = `
+        <label>
+            <input id="spot${n}Enabled" type="checkbox">
+            Enable blind spot
+        </label>
+
+        <label>
+            Radius: <span id="spot${n}SizeVal"></span>
+            <input id="spot${n}Size" type="range"
+                min="2" max="30" step="1">
+        </label>
+
+        <label>
+            Opacity: <span id="spot${n}OpacityVal"></span>
+            <input id="spot${n}Opacity" type="range"
+                min="0" max="100" step="5">
+        </label>
+
+        <label>
+            Horizontal: <span id="spot${n}XVal"></span>
+            <input id="spot${n}X" type="range"
+                min="-45" max="45" step="5">
+        </label>
+
+        <label>
+            Vertical: <span id="spot${n}YVal"></span>
+            <input id="spot${n}Y" type="range"
+                min="-45" max="45" step="5">
+        </label>
+    `;
+}
 
 /* =====================================================
    ROOM GENERATION
    ===================================================== */
 
-function addBox(parent, pos, size, color) {
+function addBox(parent,pos,size,color) {
 
-    const e = document.createElement('a-box');
+    const e=document.createElement('a-box');
 
-    e.setAttribute('position', pos.join(' '));
-    e.setAttribute('width', size[0]);
-    e.setAttribute('height', size[1]);
-    e.setAttribute('depth', size[2]);
-    e.setAttribute('color', color);
+    e.setAttribute('position',pos.join(' '));
+    e.setAttribute('width',size[0]);
+    e.setAttribute('height',size[1]);
+    e.setAttribute('depth',size[2]);
+    e.setAttribute('color',color);
 
     parent.appendChild(e);
 }
 
 function buildRoom() {
 
-    for (let x = -3.8; x < 4; x += .4) {
+    for(let x=-3.8;x<4;x+=.4) {
+
         addBox(
             $('#floorboards'),
-            [x, .008, 0],
-            [.008, .004, 8],
+            [x,.008,0],
+            [.008,.004,8],
             '#75614f'
         );
     }
 
-    const colors = [
+    const colors=[
         '#8a594c',
         '#486a76',
         '#b1a078',
@@ -984,21 +1010,21 @@ function buildRoom() {
         '#b57a53'
     ];
 
-    for (let row = 0; row < 3; row++) {
+    for(let row=0;row<3;row++) {
 
-        for (let i = 0; i < 9; i++) {
+        for(let i=0;i<9;i++) {
 
-            const h = .22 + (i % 3) * .045;
+            const h=.22+(i%3)*.045;
 
             addBox(
                 $('#shelfBooks'),
                 [
-                    -.48 + i * .115,
-                    .19 + row * .62 + h / 2,
+                    -.48+i*.115,
+                    .19+row*.62+h/2,
                     0
                 ],
-                [.085, h, .29],
-                colors[(i + row) % colors.length]
+                [.085,h,.29],
+                colors[(i+row)%colors.length]
             );
         }
     }
@@ -1010,36 +1036,30 @@ function buildRoom() {
 
 function setLighting(mode) {
 
-    if (!presets[mode]) return;
+    if(!presets[mode]) return;
 
-    lightingMode = mode;
+    lightingMode=mode;
 
-    const p = presets[mode];
+    const p=presets[mode];
 
-    $('#ambientLight').setAttribute('light', {
-        type: 'ambient',
-        color: p.ambientColor,
-        intensity: p.ambient
+    $('#ambientLight').setAttribute('light',{
+        type:'ambient',
+        color:p.ambientColor,
+        intensity:p.ambient
     });
 
-    $('#sunLight').setAttribute('light', {
-        type: 'directional',
-        color: p.sunColor,
-        intensity: p.sun,
-        castShadow: false
+    $('#sunLight').setAttribute('light',{
+        type:'directional',
+        color:p.sunColor,
+        intensity:p.sun,
+        castShadow:false
     });
 
-    $('#sunLight').setAttribute(
-        'position',
-        p.sunPosition
-    );
+    $('#sunLight').setAttribute('position',p.sunPosition);
+    $('#windowGlass').setAttribute('color',p.window);
 
-    $('#windowGlass').setAttribute(
-        'color',
-        p.window
-    );
+    if(!scene.is('ar-mode')) {
 
-    if (!scene.is('ar-mode')) {
         scene.setAttribute(
             'background',
             'color',
@@ -1048,9 +1068,7 @@ function setLighting(mode) {
     }
 
     $('#lightingStatus').textContent =
-        'Lighting: ' +
-        mode[0].toUpperCase() +
-        mode.slice(1);
+        'Lighting: '+mode[0].toUpperCase()+mode.slice(1);
 
     syncLighting();
     renderWrist();
@@ -1059,129 +1077,131 @@ function setLighting(mode) {
 function syncLighting() {
 
     $('#floorLampLight').setAttribute(
-        'light',
-        'intensity',
-        floorOn ? 1.8 : 0
+        'light','intensity',floorOn?1.8:0
     );
 
     $('#ceilingLight').setAttribute(
-        'light',
-        'intensity',
-        ceilingOn ? 1.6 : 0
+        'light','intensity',ceilingOn?1.6:0
     );
 
     $('#lampShade').setAttribute(
-        'color',
-        floorOn ? '#fff0bf' : '#d9c9ad'
+        'color',floorOn?'#fff0bf':'#d9c9ad'
     );
 
     $('#floorSwitch').setAttribute(
-        'color',
-        floorOn ? '#3b9864' : '#b44e4e'
+        'color',floorOn?'#3b9864':'#b44e4e'
     );
 
     $('#ceilingSwitch').setAttribute(
-        'color',
-        ceilingOn ? '#3b9864' : '#b44e4e'
+        'color',ceilingOn?'#3b9864':'#b44e4e'
     );
 
     $('#floorSwitchText').setAttribute(
-        'value',
-        floorOn ? 'ON' : 'OFF'
+        'value',floorOn?'ON':'OFF'
     );
 
     $('#ceilingSwitchText').setAttribute(
-        'value',
-        ceilingOn ? 'ON' : 'OFF'
+        'value',ceilingOn?'ON':'OFF'
     );
 
     $('#browserFloor').textContent =
-        'Floor lamp: ' + (floorOn ? 'ON' : 'OFF');
+        'Floor lamp: '+(floorOn?'ON':'OFF');
 
     $('#browserCeiling').textContent =
-        'Overhead: ' + (ceilingOn ? 'ON' : 'OFF');
+        'Overhead: '+(ceilingOn?'ON':'OFF');
 }
 
 /* =====================================================
-   FULL-VIEW VISION SHADER
-
-   Reconstructs viewing angles using the active
-   camera projection matrix.
-
-   Intended to cover the full rendered viewport
-   in both immersive VR and mixed reality.
+   FULL VIEW VISION SHADER
    ===================================================== */
 
-let visionMesh = null;
-let visionUniforms = null;
+let visionMesh=null;
+let visionUniforms=null;
 
 function installVisionShader() {
 
-    if (visionMesh) return;
+    if(visionMesh) return;
 
-    visionUniforms = {
-        enabled: { value: 1 },
+    visionUniforms={
 
-        peripheralEnabled: { value: 0 },
-        peripheralAngle: { value: 55 },
+        enabled:{value:1},
 
-        centralAngle: { value: 0 },
+        peripheralEnabled:{value:0},
+        peripheralAngle:{value:55},
 
-        spot1Enabled: { value: 0 },
-        spot1Position: {
-            value: new THREE.Vector2(-15, -5)
+        centralAngle:{value:0},
+
+        spot1Enabled:{value:0},
+        spot1Position:{
+            value:new THREE.Vector2(-15,-5)
         },
-        spot1Size: { value: 12 },
-        spot1Opacity: { value: .85 },
+        spot1Size:{value:12},
+        spot1Opacity:{value:.85},
 
-        spot2Enabled: { value: 0 },
-        spot2Position: {
-            value: new THREE.Vector2(20, 10)
+        spot2Enabled:{value:0},
+        spot2Position:{
+            value:new THREE.Vector2(20,10)
         },
-        spot2Size: { value: 7 },
-        spot2Opacity: { value: .85 },
+        spot2Size:{value:7},
+        spot2Opacity:{value:.85},
 
-        glare: { value: 0 }
+        glare:{value:0},
+        haze:{value:0},
+
+        contrastLoss:{value:0},
+
+        blurActive:{value:0},
+        blurTexture:{value:null},
+        blurAmount:{value:0},
+
+        textureSize:{
+            value:new THREE.Vector2(768,768)
+        }
     };
 
-    const material = new THREE.ShaderMaterial({
+    const material=new THREE.ShaderMaterial({
 
-        uniforms: visionUniforms,
+        uniforms:visionUniforms,
 
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-        toneMapped: false,
-        side: THREE.DoubleSide,
+        transparent:true,
+        depthTest:false,
+        depthWrite:false,
+        toneMapped:false,
+        side:THREE.DoubleSide,
 
-        vertexShader: `
+        vertexShader:`
+
             varying vec2 vRay;
+            varying vec2 vScreenUV;
 
             void main() {
 
-                vec2 ndc = position.xy;
+                vec2 ndc=position.xy;
 
-                vec2 projectionOffset = vec2(
+                vec2 projectionOffset=vec2(
                     projectionMatrix[2][0],
                     projectionMatrix[2][1]
                 );
 
-                vec2 projectionScale = vec2(
+                vec2 projectionScale=vec2(
                     projectionMatrix[0][0],
                     projectionMatrix[1][1]
                 );
 
-                vRay =
-                    (ndc + projectionOffset) /
+                vRay=
+                    (ndc+projectionOffset)/
                     projectionScale;
 
-                gl_Position =
-                    vec4(ndc, 0.0, 1.0);
+                vScreenUV=ndc*0.5+0.5;
+
+                gl_Position=vec4(ndc,0.0,1.0);
             }
         `,
 
-        fragmentShader: `
+        fragmentShader:`
+
             varying vec2 vRay;
+            varying vec2 vScreenUV;
 
             uniform float enabled;
 
@@ -1200,8 +1220,15 @@ function installVisionShader() {
             uniform float spot2Opacity;
 
             uniform float glare;
+            uniform float haze;
+            uniform float contrastLoss;
 
-            const float DEG = 57.2957795;
+            uniform float blurActive;
+            uniform sampler2D blurTexture;
+            uniform float blurAmount;
+            uniform vec2 textureSize;
+
+            const float DEG=57.2957795;
 
             float spotMask(
                 vec2 angularPosition,
@@ -1210,66 +1237,104 @@ function installVisionShader() {
                 float opacity
             ) {
 
-                float d = distance(
+                float d=distance(
                     angularPosition,
                     center
                 );
 
-                float edge = max(
+                float edge=max(
                     0.5,
-                    radius * 0.15
+                    radius*0.15
                 );
 
                 return (
-                    1.0 - smoothstep(
-                        radius - edge,
-                        radius + edge,
+                    1.0-smoothstep(
+                        radius-edge,
+                        radius+edge,
                         d
                     )
-                ) * opacity;
+                )*opacity;
+            }
+
+            vec3 blurImage(vec2 uv) {
+
+                vec2 stepSize=
+                    vec2(1.0)/textureSize;
+
+                float radius=
+                    1.0+blurAmount*18.0;
+
+                vec3 sum=vec3(0.0);
+                float total=0.0;
+
+                for(int x=-2;x<=2;x++) {
+
+                    for(int y=-2;y<=2;y++) {
+
+                        vec2 offset=vec2(
+                            float(x),
+                            float(y)
+                        );
+
+                        float weight=
+                            exp(-dot(offset,offset)/4.0);
+
+                        vec2 sampleUV=clamp(
+                            uv+offset*stepSize*radius,
+                            vec2(0.0),
+                            vec2(1.0)
+                        );
+
+                        sum+=texture2D(
+                            blurTexture,
+                            sampleUV
+                        ).rgb*weight;
+
+                        total+=weight;
+                    }
+                }
+
+                return sum/max(total,0.001);
             }
 
             void main() {
 
-                if (enabled < 0.5) {
-                    discard;
-                }
+                if(enabled<0.5) discard;
 
-                float eccentricity =
-                    atan(length(vRay)) * DEG;
+                float eccentricity=
+                    atan(length(vRay))*DEG;
 
-                vec2 angularPosition = vec2(
+                vec2 angularPosition=vec2(
                     atan(vRay.x),
                     atan(vRay.y)
-                ) * DEG;
+                )*DEG;
 
-                float peripheral = 0.0;
-                float central = 0.0;
-                float s1 = 0.0;
-                float s2 = 0.0;
+                float peripheral=0.0;
+                float central=0.0;
+                float s1=0.0;
+                float s2=0.0;
 
-                if (peripheralEnabled > 0.5) {
+                if(peripheralEnabled>0.5) {
 
-                    peripheral = smoothstep(
-                        peripheralAngle - 1.5,
-                        peripheralAngle + 1.5,
+                    peripheral=smoothstep(
+                        peripheralAngle-1.5,
+                        peripheralAngle+1.5,
                         eccentricity
                     );
                 }
 
-                if (centralAngle > 0.0) {
+                if(centralAngle>0.0) {
 
-                    central =
-                        1.0 - smoothstep(
-                            max(0.0, centralAngle - 1.0),
-                            centralAngle + 1.0,
-                            eccentricity
-                        );
+                    central=1.0-smoothstep(
+                        max(0.0,centralAngle-1.0),
+                        centralAngle+1.0,
+                        eccentricity
+                    );
                 }
 
-                if (spot1Enabled > 0.5) {
+                if(spot1Enabled>0.5) {
 
-                    s1 = spotMask(
+                    s1=spotMask(
                         angularPosition,
                         spot1Position,
                         spot1Size,
@@ -1277,9 +1342,9 @@ function installVisionShader() {
                     );
                 }
 
-                if (spot2Enabled > 0.5) {
+                if(spot2Enabled>0.5) {
 
-                    s2 = spotMask(
+                    s2=spotMask(
                         angularPosition,
                         spot2Position,
                         spot2Size,
@@ -1287,126 +1352,490 @@ function installVisionShader() {
                     );
                 }
 
-                float mask = max(
-                    max(peripheral, central),
-                    max(s1, s2)
+                float mask=max(
+                    max(peripheral,central),
+                    max(s1,s2)
                 );
 
-                float glareDistance = distance(
+                float glareDistance=distance(
                     angularPosition,
-                    vec2(-20.0, 15.0)
+                    vec2(-20.0,15.0)
                 );
 
-                float glareAlpha =
-                    glare *
-                    exp(-glareDistance / 24.0);
+                float glareAlpha=
+                    glare*exp(-glareDistance/24.0);
 
-                float alpha =
-                    mask +
-                    glareAlpha * (1.0 - mask);
+                float hazeVariation=
+                    0.85+0.15*cos(
+                        angularPosition.x*0.09+
+                        angularPosition.y*0.06
+                    );
 
-                if (alpha < 0.001) {
-                    discard;
+                float hazeAlpha=
+                    haze*0.88*hazeVariation;
+
+                vec3 color=vec3(0.0);
+                float alpha=0.0;
+
+                if(blurActive>0.5) {
+
+                    color=blurImage(vScreenUV);
+
+                    alpha=1.0;
                 }
 
-                float brightness =
-                    glareAlpha *
-                    (1.0 - mask) /
-                    max(alpha, 0.001);
+                float contrastAlpha=
+                    contrastLoss*0.96;
 
-                gl_FragColor = vec4(
-                    vec3(brightness),
+                color=
+                    color*(1.0-contrastAlpha)+
+                    vec3(0.5)*contrastAlpha;
+
+                alpha=
+                    alpha*(1.0-contrastAlpha)+
+                    contrastAlpha;
+
+                color=
+                    color*(1.0-hazeAlpha)+
+                    vec3(0.91,0.90,0.87)*hazeAlpha;
+
+                alpha=
+                    alpha*(1.0-hazeAlpha)+
+                    hazeAlpha;
+
+                color=
+                    color*(1.0-glareAlpha)+
+                    vec3(1.0,0.98,0.92)*glareAlpha;
+
+                alpha=
+                    alpha*(1.0-glareAlpha)+
+                    glareAlpha;
+
+                color*=1.0-mask;
+
+                alpha=
+                    alpha*(1.0-mask)+mask;
+
+                if(alpha<0.001) discard;
+
+                gl_FragColor=vec4(
+                    color/max(alpha,0.001),
                     alpha
                 );
             }
         `
     });
 
-    visionMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(2, 2),
+    visionMesh=new THREE.Mesh(
+        new THREE.PlaneGeometry(2,2),
         material
     );
 
-    visionMesh.frustumCulled = false;
-    visionMesh.renderOrder = 10000;
+    visionMesh.frustumCulled=false;
+    visionMesh.renderOrder=10000;
 
     scene.object3D.add(visionMesh);
+
+    visionMesh.onBeforeRender=function(
+        renderer,
+        renderedScene,
+        camera
+    ) {
+
+        const u=visionUniforms;
+
+        u.blurActive.value=0;
+
+        if(
+            !simOn ||
+            blurAmount<=0 ||
+            scene.is('ar-mode') ||
+            blurFailed
+        ) return;
+
+        const frame=blurFrames.get(camera);
+
+        if(frame&&frame.valid) {
+
+            u.blurTexture.value=frame.target.texture;
+
+            u.textureSize.value.set(
+                frame.target.width,
+                frame.target.height
+            );
+
+            u.blurActive.value=1;
+
+        } else if(
+            !renderer.xr.isPresenting &&
+            desktopBlurFrame &&
+            desktopBlurFrame.valid
+        ) {
+
+            u.blurTexture.value=
+                desktopBlurFrame.target.texture;
+
+            u.textureSize.value.set(
+                desktopBlurFrame.target.width,
+                desktopBlurFrame.target.height
+            );
+
+            u.blurActive.value=1;
+        }
+    };
 
     updateVisionShader();
 }
 
 function updateVisionShader() {
 
-    if (!visionUniforms) return;
+    if(!visionUniforms) return;
 
-    const u = visionUniforms;
+    const u=visionUniforms;
 
-    u.enabled.value = simOn ? 1 : 0;
+    const ar=scene.is('ar-mode');
 
-    u.peripheralEnabled.value =
-        fieldPercent < 100 ? 1 : 0;
+    u.enabled.value=simOn?1:0;
 
-    u.peripheralAngle.value =
-        8 + 47 * ((fieldPercent - 20) / 80);
+    u.peripheralEnabled.value=
+        fieldPercent<100?1:0;
 
-    u.centralAngle.value =
-        centralLoss * .40;
+    u.peripheralAngle.value=
+        8+47*((fieldPercent-20)/80);
 
-    for (let i = 0; i < 2; i++) {
+    u.centralAngle.value=
+        centralLoss*.40;
 
-        const n = i + 1;
-        const spot = spots[i];
+    for(let i=0;i<2;i++) {
 
-        u['spot' + n + 'Enabled'].value =
-            spot.enabled ? 1 : 0;
+        const n=i+1;
+        const spot=spots[i];
 
-        u['spot' + n + 'Position'].value.set(
+        u['spot'+n+'Enabled'].value=
+            spot.enabled?1:0;
+
+        u['spot'+n+'Position'].value.set(
             spot.x,
             spot.y
         );
 
-        u['spot' + n + 'Size'].value =
-            spot.size;
+        u['spot'+n+'Size'].value=spot.size;
 
-        u['spot' + n + 'Opacity'].value =
-            spot.opacity / 100;
+        u['spot'+n+'Opacity'].value=
+            spot.opacity/100;
     }
 
-    u.glare.value =
-        $('#glare').checked ? .72 : 0;
+    u.glare.value=glareAmount/100;
+
+    u.haze.value=hazeAmount/100;
+
+    u.contrastLoss.value=ar
+        ?0
+        :1-contrastAmount/100;
+
+    u.blurAmount.value=ar
+        ?0
+        :blurAmount/100;
+
+    if(!simOn||ar||blurAmount===0) {
+
+        u.blurActive.value=0;
+    }
 }
 
 /* =====================================================
-   USEFUL VIEWING DISTANCE
+   EXPERIMENTAL VR BLUR
 
-   Three.js fog provides progressive contrast
-   reduction across the virtual room.
+   Captures the virtual scene into separate render
+   targets for the desktop camera or each XR eye.
 
-   Tablet, wrist menu and tracked hands are excluded.
+   The full-view shader samples the captured image
+   using a weighted blur kernel.
 
-   Disabled in mixed reality.
+   Does not access real-world passthrough imagery.
    ===================================================== */
 
-let distanceFog = null;
+const blurFrames=new Map();
+
+let desktopBlurFrame=null;
+
+const BLUR_RESOLUTION=768;
+
+function createBlurFrame() {
+
+    const target=new THREE.WebGLRenderTarget(
+        BLUR_RESOLUTION,
+        BLUR_RESOLUTION,
+        {
+            minFilter:THREE.LinearFilter,
+            magFilter:THREE.LinearFilter,
+            depthBuffer:true,
+            stencilBuffer:false
+        }
+    );
+
+    if('colorSpace' in target.texture) {
+
+        target.texture.colorSpace=
+            THREE.LinearSRGBColorSpace;
+    }
+
+    return {
+        target:target,
+        camera:new THREE.PerspectiveCamera(),
+        valid:false
+    };
+}
+
+function getBlurFrame(camera) {
+
+    if(!blurFrames.has(camera)) {
+
+        blurFrames.set(
+            camera,
+            createBlurFrame()
+        );
+    }
+
+    return blurFrames.get(camera);
+}
+
+function disposeBlurFrames() {
+
+    for(const frame of blurFrames.values()) {
+
+        frame.target.dispose();
+    }
+
+    blurFrames.clear();
+
+    if(desktopBlurFrame) {
+
+        desktopBlurFrame.target.dispose();
+
+        desktopBlurFrame=null;
+    }
+}
+
+function copyCaptureCamera(source,destination) {
+
+    source.updateWorldMatrix(true,false);
+
+    destination.matrixAutoUpdate=false;
+
+    destination.matrix.copy(source.matrixWorld);
+
+    destination.matrixWorld.copy(source.matrixWorld);
+
+    destination.matrixWorldInverse.copy(
+        source.matrixWorld
+    ).invert();
+
+    destination.projectionMatrix.copy(
+        source.projectionMatrix
+    );
+
+    destination.projectionMatrixInverse.copy(
+        source.projectionMatrixInverse
+    );
+
+    destination.near=source.near;
+    destination.far=source.far;
+
+    destination.layers.mask=source.layers.mask;
+}
+
+function captureBlurFrame(renderer,source,frame) {
+
+    frame.valid=false;
+
+    copyCaptureCamera(
+        source,
+        frame.camera
+    );
+
+    renderer.setRenderTarget(frame.target);
+
+    renderer.setViewport(
+        0,0,
+        frame.target.width,
+        frame.target.height
+    );
+
+    renderer.setScissorTest(false);
+
+    renderer.clear(true,true,true);
+
+    renderer.render(
+        scene.object3D,
+        frame.camera
+    );
+
+    frame.valid=true;
+}
+
+function captureBlurScene() {
+
+    if(
+        !simOn ||
+        blurAmount<=0 ||
+        scene.is('ar-mode') ||
+        blurFailed ||
+        !visionMesh ||
+        !scene.renderer ||
+        !scene.camera
+    ) return;
+
+    const renderer=scene.renderer;
+
+    const xr=renderer.xr;
+
+    const wasXREnabled=xr.enabled;
+
+    const presenting=xr.isPresenting;
+
+    const previousTarget=
+        renderer.getRenderTarget();
+
+    const previousViewport=
+        renderer.getViewport(new THREE.Vector4());
+
+    const previousScissor=
+        renderer.getScissor(new THREE.Vector4());
+
+    const previousScissorTest=
+        renderer.getScissorTest();
+
+    const previousAutoClear=
+        renderer.autoClear;
+
+    const previousVisionVisibility=
+        visionMesh.visible;
+
+    let sources=[];
+
+    try {
+
+        if(presenting) {
+
+            const xrCamera=xr.getCamera();
+
+            if(
+                !xrCamera ||
+                !xrCamera.cameras ||
+                !xrCamera.cameras.length
+            ) return;
+
+            sources=xrCamera.cameras.slice();
+
+        } else {
+
+            sources=[scene.camera];
+        }
+
+        visionMesh.visible=false;
+
+        xr.enabled=false;
+
+        renderer.autoClear=true;
+
+        if(presenting) {
+
+            for(const source of sources) {
+
+                captureBlurFrame(
+                    renderer,
+                    source,
+                    getBlurFrame(source)
+                );
+            }
+
+        } else {
+
+            if(!desktopBlurFrame) {
+
+                desktopBlurFrame=createBlurFrame();
+            }
+
+            captureBlurFrame(
+                renderer,
+                sources[0],
+                desktopBlurFrame
+            );
+        }
+
+    } catch(error) {
+
+        console.error(
+            'Experimental blur disabled:',
+            error
+        );
+
+        blurFailed=true;
+
+        blurAmount=0;
+
+        if(visionUniforms) {
+
+            visionUniforms.blurActive.value=0;
+        }
+
+    } finally {
+
+        renderer.setRenderTarget(previousTarget);
+
+        renderer.setViewport(previousViewport);
+
+        renderer.setScissor(previousScissor);
+
+        renderer.setScissorTest(previousScissorTest);
+
+        renderer.autoClear=previousAutoClear;
+
+        xr.enabled=wasXREnabled;
+
+        visionMesh.visible=previousVisionVisibility;
+    }
+
+    if(blurFailed) {
+
+        syncSettings();
+    }
+}
+
+AFRAME.registerComponent('vision-blur-capture',{
+
+    tick() {
+
+        captureBlurScene();
+    }
+});
+
+/* =====================================================
+   USEFUL VIEWING DISTANCE
+   ===================================================== */
+
+let distanceFog=null;
 
 function excludeFog(root) {
 
-    if (!root || !root.object3D) return;
+    if(!root||!root.object3D) return;
 
-    root.object3D.traverse(object => {
+    root.object3D.traverse(object=>{
 
-        if (!object.material) return;
+        if(!object.material) return;
 
-        const materials = Array.isArray(object.material)
-            ? object.material
-            : [object.material];
+        const materials=Array.isArray(object.material)
+            ?object.material
+            :[object.material];
 
-        for (const material of materials) {
+        for(const material of materials) {
 
-            if (material.fog !== false) {
+            if(material.fog!==false) {
 
-                material.fog = false;
-                material.needsUpdate = true;
+                material.fog=false;
+
+                material.needsUpdate=true;
             }
         }
     });
@@ -1422,32 +1851,56 @@ function protectControlsFromFog() {
 
 function updateDistanceEffect() {
 
-    const active =
-        simOn &&
-        distanceEnabled &&
+    const active=
+        simOn&&
+        distanceEnabled&&
         !scene.is('ar-mode');
 
-    if (!active) {
+    if(!active) {
 
-        scene.object3D.fog = null;
+        scene.object3D.fog=null;
+
         return;
     }
 
-    if (!distanceFog) {
+    if(!distanceFog) {
 
-        distanceFog = new THREE.Fog(
+        distanceFog=new THREE.Fog(
             '#777777',
             useful,
-            useful + .85
+            useful+.85
         );
     }
 
-    distanceFog.near = useful;
-    distanceFog.far = useful + .85;
+    distanceFog.near=useful;
+    distanceFog.far=useful+.85;
 
-    scene.object3D.fog = distanceFog;
+    scene.object3D.fog=distanceFog;
 
     protectControlsFromFog();
+}
+
+/* =====================================================
+   EMERGENCY OVERRIDE
+
+   Stops all effects without deleting the selected
+   vision configuration.
+   ===================================================== */
+
+function emergencyStop() {
+
+    simOn=false;
+
+    if(visionUniforms) {
+
+        visionUniforms.enabled.value=0;
+
+        visionUniforms.blurActive.value=0;
+    }
+
+    scene.object3D.fog=null;
+
+    syncSettings();
 }
 
 /* =====================================================
@@ -1456,90 +1909,135 @@ function updateDistanceEffect() {
 
 function resetVision() {
 
-    simOn = true;
+    simOn=true;
 
-    useful = .5;
-    distanceEnabled = false;
+    useful=.5;
 
-    fieldPercent = 100;
-    centralLoss = 0;
+    distanceEnabled=false;
 
-    spots = createSpots();
+    fieldPercent=100;
 
-    $('#glare').checked = false;
+    centralLoss=0;
+
+    blurAmount=0;
+
+    contrastAmount=100;
+
+    hazeAmount=0;
+
+    glareAmount=0;
+
+    spots=createSpots();
 
     syncSettings();
 }
 
 function syncSettings() {
 
-    const ar = scene.is('ar-mode');
+    const ar=scene.is('ar-mode');
 
-    $('#field').value = fieldPercent;
-    $('#fieldVal').textContent =
-        fieldPercent + '%';
+    $('#field').value=fieldPercent;
 
-    $('#central').value = centralLoss;
-    $('#centralVal').textContent =
-        centralLoss + '%';
+    $('#fieldVal').textContent=
+        fieldPercent+'%';
 
-    $('#dist').value = useful.toFixed(1);
-    $('#distVal').textContent =
-        useful.toFixed(1) + ' m';
+    $('#central').value=centralLoss;
 
-    $('#distanceEnabled').checked =
+    $('#centralVal').textContent=
+        centralLoss+'%';
+
+    $('#blur').value=blurAmount;
+
+    $('#blurVal').textContent=
+        blurAmount+'%';
+
+    $('#blur').disabled=ar||blurFailed;
+
+    $('#contrast').value=contrastAmount;
+
+    $('#contrastVal').textContent=
+        contrastAmount+'%';
+
+    $('#contrast').disabled=ar;
+
+    $('#haze').value=hazeAmount;
+
+    $('#hazeVal').textContent=
+        hazeAmount+'%';
+
+    $('#glare').value=glareAmount;
+
+    $('#glareVal').textContent=
+        glareAmount+'%';
+
+    $('#clarityNotice').textContent=ar
+        ?'Blur and contrast are unavailable in AR. Cloudiness remains available.'
+        :blurFailed
+            ?'Experimental blur was disabled after a rendering error.'
+            :'Experimental blur and illustrative contrast reduction.';
+
+    $('#dist').value=useful.toFixed(1);
+
+    $('#distVal').textContent=
+        useful.toFixed(1)+' m';
+
+    $('#distanceEnabled').checked=
         distanceEnabled;
 
-    $('#distanceEnabled').disabled = ar;
+    $('#distanceEnabled').disabled=ar;
 
-    $('#dist').disabled =
-        ar || !distanceEnabled;
+    $('#dist').disabled=
+        ar||!distanceEnabled;
 
-    $('#distanceNotice').textContent = ar
-        ? 'Viewing distance is unavailable in AR.'
-        : 'VR contrast reduction. Not optical blur.';
+    $('#distanceNotice').textContent=ar
+        ?'Viewing distance unavailable in AR.'
+        :'VR distance-dependent contrast reduction.';
 
-    for (let i = 0; i < 2; i++) {
+    for(let i=0;i<2;i++) {
 
-        const n = i + 1;
-        const s = spots[i];
+        const n=i+1;
+        const s=spots[i];
 
-        $('#spot' + n + 'Enabled').checked =
+        $('#spot'+n+'Enabled').checked=
             s.enabled;
 
-        $('#spot' + n + 'Size').value =
+        $('#spot'+n+'Size').value=
             s.size;
 
-        $('#spot' + n + 'SizeVal').textContent =
-            s.size + '°';
+        $('#spot'+n+'SizeVal').textContent=
+            s.size+'°';
 
-        $('#spot' + n + 'Opacity').value =
+        $('#spot'+n+'Opacity').value=
             s.opacity;
 
-        $('#spot' + n + 'OpacityVal').textContent =
-            s.opacity + '%';
+        $('#spot'+n+'OpacityVal').textContent=
+            s.opacity+'%';
 
-        $('#spot' + n + 'X').value =
+        $('#spot'+n+'X').value=
             s.x;
 
-        $('#spot' + n + 'XVal').textContent =
-            s.x + '°';
+        $('#spot'+n+'XVal').textContent=
+            s.x+'°';
 
-        $('#spot' + n + 'Y').value =
+        $('#spot'+n+'Y').value=
             s.y;
 
-        $('#spot' + n + 'YVal').textContent =
-            s.y + '°';
+        $('#spot'+n+'YVal').textContent=
+            s.y+'°';
     }
 
-    $('#toggle').textContent =
-        simOn ? 'Simulation OFF' : 'Simulation ON';
+    $('#toggle').textContent=simOn
+        ?'Simulation OFF'
+        :'Simulation ON';
 
-    $('#status').textContent =
-        simOn ? 'SIMULATION ON' : 'SIMULATION OFF';
+    $('#status').textContent=simOn
+        ?'SIMULATION ON'
+        :'SIMULATION OFF';
 
     updateVisionShader();
+
     updateDistanceEffect();
+
     renderWrist();
 }
 
@@ -1553,60 +2051,65 @@ function makeButton(
     label,
     x,
     y,
-    w = .19,
-    h = .067
+    w=.19,
+    h=.067
 ) {
 
-    const b = document.createElement('a-box');
+    const b=document.createElement('a-box');
 
     b.classList.add('touch-control');
-    b.dataset.action = action;
+
+    b.dataset.action=action;
 
     b.setAttribute(
         'position',
         `${x} ${y} 0.025`
     );
 
-    b.setAttribute('width', w);
-    b.setAttribute('height', h);
-    b.setAttribute('depth', .025);
-    b.setAttribute('color', '#477bba');
-    b.setAttribute('material', 'shader:flat;fog:false');
+    b.setAttribute('width',w);
+    b.setAttribute('height',h);
+    b.setAttribute('depth',.025);
+    b.setAttribute('color','#477bba');
+
+    b.setAttribute(
+        'material',
+        'shader:flat;fog:false'
+    );
 
     parent.appendChild(b);
 
-    const t = document.createElement('a-text');
+    const t=document.createElement('a-text');
 
-    t.setAttribute('value', label);
+    t.setAttribute('value',label);
 
     t.setAttribute(
         'position',
-        `${x} ${y - .010} 0.043`
+        `${x} ${y-.010} 0.043`
     );
 
-    t.setAttribute('align', 'center');
-    t.setAttribute('width', w * 2.2);
-    t.setAttribute('color', '#fff');
+    t.setAttribute('align','center');
+    t.setAttribute('width',w*2.2);
+    t.setAttribute('color','#fff');
 
     parent.appendChild(t);
 
     return b;
 }
 
-function makeLabel(parent, label, y) {
+function makeLabel(parent,label,y) {
 
-    const t = document.createElement('a-text');
+    const t=document.createElement('a-text');
 
-    t.setAttribute('value', label);
+    t.setAttribute('value',label);
 
     t.setAttribute(
         'position',
         `0 ${y} 0.018`
     );
 
-    t.setAttribute('align', 'center');
-    t.setAttribute('width', .43);
-    t.setAttribute('color', '#fff');
+    t.setAttribute('align','center');
+    t.setAttribute('width',.43);
+    t.setAttribute('color','#fff');
 
     parent.appendChild(t);
 }
@@ -1621,32 +2124,32 @@ function makeAdjustment(
 
     makeLabel(
         parent,
-        title + ': ' + value,
+        title+': '+value,
         y
     );
 
     makeButton(
         parent,
-        action + 'Down',
+        action+'Down',
         '-',
         -.108,
-        y - .053
+        y-.053
     );
 
     makeButton(
         parent,
-        action + 'Up',
+        action+'Up',
         '+',
         .108,
-        y - .053
+        y-.053
     );
 }
 
-function makeBack(parent, page = 'main') {
+function makeBack(parent,page='main') {
 
     makeButton(
         parent,
-        'visionPage:' + page,
+        'visionPage:'+page,
         'Back',
         0,
         -.244,
@@ -1657,23 +2160,79 @@ function makeBack(parent, page = 'main') {
 /* =====================================================
    WRIST MENU
 
-   Original summon and return behavior retained.
+   Emergency button remains above the vision overlay.
    ===================================================== */
+
+function protectWristVisibility() {
+
+    const root=$('#wristPanel');
+
+    if(!root||!root.object3D) return;
+
+    root.object3D.traverse(object=>{
+
+        if(!object.material) return;
+
+        const materials=Array.isArray(object.material)
+            ?object.material
+            :[object.material];
+
+        object.renderOrder=20000;
+
+        for(const material of materials) {
+
+            let changed=false;
+
+            if(!material.transparent) {
+
+                material.transparent=true;
+
+                changed=true;
+            }
+
+            if(material.depthTest!==false) {
+
+                material.depthTest=false;
+
+                changed=true;
+            }
+
+            if(material.depthWrite!==false) {
+
+                material.depthWrite=false;
+
+                changed=true;
+            }
+
+            if(material.fog!==false) {
+
+                material.fog=false;
+
+                changed=true;
+            }
+
+            if(changed) {
+
+                material.needsUpdate=true;
+            }
+        }
+    });
+}
 
 function renderWrist() {
 
-    const content = $('#wristContent');
+    const content=$('#wristContent');
 
-    if (!content.children.length) {
+    if(!content.children.length) {
 
         makeButton(
             content,
             'summon',
             'Summon Tablet',
             0,
-            .055,
+            .10,
             .39,
-            .085
+            .08
         );
 
         makeButton(
@@ -1681,28 +2240,48 @@ function renderWrist() {
             'returnTablet',
             'Return Tablet',
             0,
-            -.055,
+            0,
             .39,
-            .085
+            .08
+        );
+
+        const emergencyButton=makeButton(
+            content,
+            'emergency',
+            'STOP SIMULATION',
+            0,
+            -.10,
+            .39,
+            .08
+        );
+
+        emergencyButton.setAttribute(
+            'color',
+            '#b63232'
         );
     }
+
+    protectWristVisibility();
 
     renderTablet();
 }
 
 function summonTablet() {
 
-    tabletHeld = null;
+    tabletHeld=null;
 
-    const t = $('#tablet').object3D;
-    const camera = scene.camera;
+    const t=$('#tablet').object3D;
 
-    if (!camera) return;
+    const camera=scene.camera;
 
-    const q = new THREE.Quaternion();
-    const p = new THREE.Vector3();
+    if(!camera) return;
+
+    const q=new THREE.Quaternion();
+
+    const p=new THREE.Vector3();
 
     camera.getWorldQuaternion(q);
+
     camera.getWorldPosition(p);
 
     t.position.copy(p).add(
@@ -1714,24 +2293,25 @@ function summonTablet() {
     );
 
     t.quaternion.copy(q);
-    t.visible = true;
+
+    t.visible=true;
 }
 
 function returnTablet() {
 
-    tabletHeld = null;
+    tabletHeld=null;
 
-    const t = $('#tablet').object3D;
+    const t=$('#tablet').object3D;
 
-    t.position.set(0, .67, -1.50);
+    t.position.set(0,.67,-1.50);
 
     t.rotation.set(
-        -55 * Math.PI / 180,
+        -55*Math.PI/180,
         0,
         0
     );
 
-    t.visible = !scene.is('ar-mode');
+    t.visible=!scene.is('ar-mode');
 }
 
 /* =====================================================
@@ -1740,66 +2320,84 @@ function returnTablet() {
 
 function renderVisionPage(content) {
 
-    const ar = scene.is('ar-mode');
+    const ar=scene.is('ar-mode');
 
-    if (visionPage === 'main') {
+    if(visionPage==='main') {
 
         makeButton(
             content,
             'visionPage:field',
             'Visual Field',
-            0,
-            .12,
-            .41
+            0,.12,.41
         );
 
         makeButton(
             content,
             'visionPage:spots',
             'Blind Spots',
-            0,
-            .043,
-            .41
+            0,.043,.41
         );
 
         makeButton(
             content,
             'visionPage:clarity',
+            'Visual Clarity',
+            0,-.034,.41
+        );
+
+        makeButton(
+            content,
+            'visionPage:distance',
             'Distance / Glare',
-            0,
-            -.034,
-            .41
+            0,-.111,.41
+        );
+
+        makeButton(
+            content,
+            'visionPage:simulation',
+            'Simulation Controls',
+            0,-.220,.41
+        );
+
+        return;
+    }
+
+    if(visionPage==='simulation') {
+
+        makeButton(
+            content,
+            'simulation',
+            simOn?'SIMULATION OFF':'SIMULATION ON',
+            0,.10,.41
         );
 
         makeButton(
             content,
             'resetVision',
             'Reset Vision',
-            0,
-            -.111,
-            .41
+            0,0,.41
         );
 
-        makeButton(
+        const stop=makeButton(
             content,
-            'simulation',
-            simOn
-                ? 'SIMULATION OFF'
-                : 'SIMULATION ON',
-            0,
-            -.22,
-            .41
+            'emergency',
+            'STOP SIMULATION',
+            0,-.10,.41
         );
+
+        stop.setAttribute('color','#b63232');
+
+        makeBack(content);
 
         return;
     }
 
-    if (visionPage === 'field') {
+    if(visionPage==='field') {
 
         makeAdjustment(
             content,
             'Peripheral field',
-            fieldPercent + '%',
+            fieldPercent+'%',
             'field',
             .12
         );
@@ -1807,161 +2405,177 @@ function renderVisionPage(content) {
         makeAdjustment(
             content,
             'Central loss',
-            centralLoss + '%',
+            centralLoss+'%',
             'central',
             -.035
         );
 
         makeBack(content);
+
         return;
     }
 
-    if (visionPage === 'spots') {
+    if(visionPage==='clarity') {
+
+        if(!ar&&!blurFailed) {
+
+            makeButton(
+                content,
+                'visionPage:blur',
+                'Blur: '+blurAmount+'%',
+                0,.12,.41
+            );
+
+        } else {
+
+            makeLabel(
+                content,
+                'Blur unavailable',
+                .12
+            );
+        }
+
+        if(!ar) {
+
+            makeButton(
+                content,
+                'visionPage:contrast',
+                'Contrast: '+contrastAmount+'%',
+                0,.025,.41
+            );
+
+        } else {
+
+            makeLabel(
+                content,
+                'Contrast unavailable in AR',
+                .025
+            );
+        }
 
         makeButton(
             content,
-            'visionPage:spot1',
-            'Blind Spot 1: ' +
-                (spots[0].enabled ? 'ON' : 'OFF'),
-            0,
-            .09,
-            .41
-        );
-
-        makeButton(
-            content,
-            'visionPage:spot2',
-            'Blind Spot 2: ' +
-                (spots[1].enabled ? 'ON' : 'OFF'),
-            0,
-            -.02,
-            .41
+            'visionPage:haze',
+            'Cloudiness: '+hazeAmount+'%',
+            0,-.07,.41
         );
 
         makeBack(content);
+
         return;
     }
 
-    if (
-        visionPage === 'spot1' ||
-        visionPage === 'spot2'
-    ) {
+    if(visionPage==='blur') {
 
-        const n =
-            visionPage === 'spot1' ? 1 : 2;
+        if(!ar&&!blurFailed) {
 
-        const spot = spots[n - 1];
+            makeAdjustment(
+                content,
+                'Visual blur',
+                blurAmount+'%',
+                'blur',
+                .11
+            );
+
+            makeButton(
+                content,
+                'blurReset',
+                'Clear Vision',
+                0,-.075,.41
+            );
+
+            makeLabel(
+                content,
+                'Experimental VR effect',
+                -.15
+            );
+
+        } else {
+
+            makeLabel(
+                content,
+                'Blur unavailable',
+                .10
+            );
+        }
+
+        makeBack(content,'clarity');
+
+        return;
+    }
+
+    if(visionPage==='contrast') {
+
+        if(!ar) {
+
+            makeAdjustment(
+                content,
+                'Contrast sensitivity',
+                contrastAmount+'%',
+                'contrast',
+                .11
+            );
+
+            makeButton(
+                content,
+                'contrastReset',
+                'Full Contrast',
+                0,-.075,.41
+            );
+
+        } else {
+
+            makeLabel(
+                content,
+                'Unavailable in AR',
+                .10
+            );
+        }
+
+        makeBack(content,'clarity');
+
+        return;
+    }
+
+    if(visionPage==='haze') {
+
+        makeAdjustment(
+            content,
+            'Cloudiness',
+            hazeAmount+'%',
+            'haze',
+            .11
+        );
 
         makeButton(
             content,
-            'spot' + n + 'Toggle',
-            'Spot ' + n + ': ' +
-                (spot.enabled ? 'ON' : 'OFF'),
-            0,
-            .11,
-            .41
+            'hazeReset',
+            'Clear Cloudiness',
+            0,-.075,.41
         );
 
-        makeButton(
-            content,
-            'visionPage:spot' + n + 'Appearance',
-            'Size / Opacity',
-            0,
-            .025,
-            .41
-        );
+        makeBack(content,'clarity');
 
-        makeButton(
-            content,
-            'visionPage:spot' + n + 'Position',
-            'Position',
-            0,
-            -.06,
-            .41
-        );
-
-        makeBack(content, 'spots');
         return;
     }
 
-    if (
-        visionPage === 'spot1Appearance' ||
-        visionPage === 'spot2Appearance'
-    ) {
+    if(visionPage==='distance') {
 
-        const n =
-            visionPage.startsWith('spot1') ? 1 : 2;
-
-        const spot = spots[n - 1];
-
-        makeAdjustment(
-            content,
-            'Size',
-            spot.size + ' deg',
-            'spot' + n + 'Size',
-            .12
-        );
-
-        makeAdjustment(
-            content,
-            'Opacity',
-            spot.opacity + '%',
-            'spot' + n + 'Opacity',
-            -.035
-        );
-
-        makeBack(content, 'spot' + n);
-        return;
-    }
-
-    if (
-        visionPage === 'spot1Position' ||
-        visionPage === 'spot2Position'
-    ) {
-
-        const n =
-            visionPage.startsWith('spot1') ? 1 : 2;
-
-        const spot = spots[n - 1];
-
-        makeAdjustment(
-            content,
-            'Horizontal',
-            spot.x + ' deg',
-            'spot' + n + 'X',
-            .12
-        );
-
-        makeAdjustment(
-            content,
-            'Vertical',
-            spot.y + ' deg',
-            'spot' + n + 'Y',
-            -.035
-        );
-
-        makeBack(content, 'spot' + n);
-        return;
-    }
-
-    if (visionPage === 'clarity') {
-
-        if (!ar) {
+        if(!ar) {
 
             makeButton(
                 content,
                 'distanceToggle',
-                'Distance: ' +
-                    (distanceEnabled ? 'ON' : 'OFF'),
-                0,
-                .12,
-                .41
+                'Distance: '+(
+                    distanceEnabled?'ON':'OFF'
+                ),
+                0,.12,.41
             );
 
             makeAdjustment(
                 content,
                 'Useful distance',
-                useful.toFixed(1) + ' m',
+                useful.toFixed(1)+' m',
                 'distance',
                 .035
             );
@@ -1977,15 +2591,158 @@ function renderVisionPage(content) {
 
         makeButton(
             content,
-            'glare',
-            'Glare: ' +
-                ($('#glare').checked ? 'ON' : 'OFF'),
-            0,
-            -.13,
-            .41
+            'visionPage:glare',
+            'Glare: '+glareAmount+'%',
+            0,-.13,.41
         );
 
         makeBack(content);
+
+        return;
+    }
+
+    if(visionPage==='glare') {
+
+        makeAdjustment(
+            content,
+            'Glare intensity',
+            glareAmount+'%',
+            'glare',
+            .11
+        );
+
+        makeButton(
+            content,
+            'glareReset',
+            'Glare OFF',
+            0,-.075,.41
+        );
+
+        makeBack(content,'distance');
+
+        return;
+    }
+
+    if(visionPage==='spots') {
+
+        makeButton(
+            content,
+            'visionPage:spot1',
+            'Blind Spot 1: '+(
+                spots[0].enabled?'ON':'OFF'
+            ),
+            0,.09,.41
+        );
+
+        makeButton(
+            content,
+            'visionPage:spot2',
+            'Blind Spot 2: '+(
+                spots[1].enabled?'ON':'OFF'
+            ),
+            0,-.02,.41
+        );
+
+        makeBack(content);
+
+        return;
+    }
+
+    if(
+        visionPage==='spot1'||
+        visionPage==='spot2'
+    ) {
+
+        const n=visionPage==='spot1'?1:2;
+
+        const spot=spots[n-1];
+
+        makeButton(
+            content,
+            'spot'+n+'Toggle',
+            'Spot '+n+': '+(
+                spot.enabled?'ON':'OFF'
+            ),
+            0,.11,.41
+        );
+
+        makeButton(
+            content,
+            'visionPage:spot'+n+'Appearance',
+            'Size / Opacity',
+            0,.025,.41
+        );
+
+        makeButton(
+            content,
+            'visionPage:spot'+n+'Position',
+            'Position',
+            0,-.06,.41
+        );
+
+        makeBack(content,'spots');
+
+        return;
+    }
+
+    if(
+        visionPage==='spot1Appearance'||
+        visionPage==='spot2Appearance'
+    ) {
+
+        const n=
+            visionPage.startsWith('spot1')?1:2;
+
+        const spot=spots[n-1];
+
+        makeAdjustment(
+            content,
+            'Radius',
+            spot.size+' deg',
+            'spot'+n+'Size',
+            .12
+        );
+
+        makeAdjustment(
+            content,
+            'Opacity',
+            spot.opacity+'%',
+            'spot'+n+'Opacity',
+            -.035
+        );
+
+        makeBack(content,'spot'+n);
+
+        return;
+    }
+
+    if(
+        visionPage==='spot1Position'||
+        visionPage==='spot2Position'
+    ) {
+
+        const n=
+            visionPage.startsWith('spot1')?1:2;
+
+        const spot=spots[n-1];
+
+        makeAdjustment(
+            content,
+            'Horizontal',
+            spot.x+' deg',
+            'spot'+n+'X',
+            .12
+        );
+
+        makeAdjustment(
+            content,
+            'Vertical',
+            spot.y+' deg',
+            'spot'+n+'Y',
+            -.035
+        );
+
+        makeBack(content,'spot'+n);
     }
 }
 
@@ -1995,59 +2752,62 @@ function renderVisionPage(content) {
 
 function renderTablet() {
 
-    const tabs = $('#tabletTabs');
-    const content = $('#tabletContent');
+    const tabs=$('#tabletTabs');
+
+    const content=$('#tabletContent');
 
     tabs.replaceChildren();
+
     content.replaceChildren();
 
-    const ar = scene.is('ar-mode');
+    const ar=scene.is('ar-mode');
 
-    if (ar && currentPage !== 'vision') {
-        currentPage = 'vision';
+    if(ar&&currentPage!=='vision') {
+
+        currentPage='vision';
     }
 
-    const pages = ar
-        ? ['vision']
-        : ['vision', 'lighting', 'environment'];
+    const pages=ar
+        ?['vision']
+        :['vision','lighting','environment'];
 
-    pages.forEach((p, i) => {
+    pages.forEach((p,i)=>{
 
-        const x = pages.length === 1
-            ? 0
-            : -.145 + i * .145;
+        const x=pages.length===1
+            ?0
+            :-.145+i*.145;
 
-        const b = makeButton(
+        const b=makeButton(
             tabs,
-            'page:' + p,
-            p === 'environment'
-                ? 'Room'
-                : p === 'lighting'
-                    ? 'Light'
-                    : 'Vision',
+            'page:'+p,
+            p==='environment'
+                ?'Room'
+                :p==='lighting'
+                    ?'Light'
+                    :'Vision',
             x,
             .198,
-            pages.length === 1 ? .28 : .132,
+            pages.length===1?.28:.132,
             .062
         );
 
         b.setAttribute(
             'color',
-            p === currentPage
-                ? '#3b9864'
-                : '#3e617a'
+            p===currentPage
+                ?'#3b9864'
+                :'#3e617a'
         );
     });
 
-    if (currentPage === 'vision') {
+    if(currentPage==='vision') {
 
         renderVisionPage(content);
 
-    } else if (currentPage === 'lighting') {
+    } else if(currentPage==='lighting') {
 
         makeLabel(
             content,
-            'Time: ' + lightingMode,
+            'Time: '+lightingMode,
             .12
         );
 
@@ -2055,52 +2815,46 @@ function renderTablet() {
             content,
             'morning',
             'Morning',
-            -.108,
-            .061
+            -.108,.061
         );
 
         makeButton(
             content,
             'afternoon',
             'Afternoon',
-            .108,
-            .061
+            .108,.061
         );
 
         makeButton(
             content,
             'dusk',
             'Dusk',
-            -.108,
-            -.018
+            -.108,-.018
         );
 
         makeButton(
             content,
             'night',
             'Night',
-            .108,
-            -.018
+            .108,-.018
         );
 
         makeButton(
             content,
             'floor',
-            'Floor lamp: ' +
-                (floorOn ? 'ON' : 'OFF'),
-            0,
-            -.121,
-            .41
+            'Floor lamp: '+(
+                floorOn?'ON':'OFF'
+            ),
+            0,-.121,.41
         );
 
         makeButton(
             content,
             'ceiling',
-            'Overhead: ' +
-                (ceilingOn ? 'ON' : 'OFF'),
-            0,
-            -.220,
-            .41
+            'Overhead: '+(
+                ceilingOn?'ON':'OFF'
+            ),
+            0,-.220,.41
         );
 
     } else {
@@ -2114,11 +2868,10 @@ function renderTablet() {
         makeButton(
             content,
             'motion',
-            'Moving person: ' +
-                ($('#motion').checked ? 'ON' : 'OFF'),
-            0,
-            .022,
-            .41
+            'Moving person: '+(
+                $('#motion').checked?'ON':'OFF'
+            ),
+            0,.022,.41
         );
     }
 }
@@ -2129,206 +2882,310 @@ function renderTablet() {
 
 function applyAction(action) {
 
-    if (!action) return;
+    if(!action) return;
 
-    if (action === 'summon') {
+    const ar=scene.is('ar-mode');
+
+    if(action==='emergency') {
+
+        emergencyStop();
+
+        return;
+    }
+
+    if(action==='summon') {
+
         summonTablet();
+
         return;
     }
 
-    if (action === 'returnTablet') {
+    if(action==='returnTablet') {
+
         returnTablet();
+
         return;
     }
 
-    if (action.startsWith('page:')) {
+    if(action.startsWith('page:')) {
 
-        currentPage = action.slice(5);
+        currentPage=action.slice(5);
 
-        if (currentPage === 'vision') {
-            visionPage = 'main';
+        if(currentPage==='vision') {
+
+            visionPage='main';
         }
 
         renderWrist();
+
         return;
     }
 
-    if (action.startsWith('visionPage:')) {
+    if(action.startsWith('visionPage:')) {
 
-        visionPage = action.slice(11);
+        visionPage=action.slice(11);
 
         renderTablet();
+
         return;
     }
 
-    if (action === 'resetVision') {
+    if(action==='resetVision') {
+
         resetVision();
+
         return;
     }
 
-    if (action === 'distanceToggle') {
+    if(action==='distanceToggle'&&!ar) {
 
-        if (!scene.is('ar-mode')) {
-            distanceEnabled = !distanceEnabled;
-        }
+        distanceEnabled=!distanceEnabled;
     }
 
-    if (
-        action === 'distanceDown' &&
-        !scene.is('ar-mode')
-    ) {
+    if(action==='distanceDown'&&!ar) {
 
-        useful = Math.max(
+        useful=Math.max(
             .3,
-            Math.round((useful - .1) * 10) / 10
+            Math.round((useful-.1)*10)/10
         );
     }
 
-    if (
-        action === 'distanceUp' &&
-        !scene.is('ar-mode')
-    ) {
+    if(action==='distanceUp'&&!ar) {
 
-        useful = Math.min(
+        useful=Math.min(
             2,
-            Math.round((useful + .1) * 10) / 10
+            Math.round((useful+.1)*10)/10
         );
     }
 
-    if (action === 'fieldDown') {
-        fieldPercent = Math.max(20, fieldPercent - 5);
+    if(action==='fieldDown') {
+
+        fieldPercent=clamp(
+            fieldPercent-5,20,100
+        );
     }
 
-    if (action === 'fieldUp') {
-        fieldPercent = Math.min(100, fieldPercent + 5);
+    if(action==='fieldUp') {
+
+        fieldPercent=clamp(
+            fieldPercent+5,20,100
+        );
     }
 
-    if (action === 'centralDown') {
-        centralLoss = Math.max(0, centralLoss - 5);
+    if(action==='centralDown') {
+
+        centralLoss=clamp(
+            centralLoss-5,0,100
+        );
     }
 
-    if (action === 'centralUp') {
-        centralLoss = Math.min(100, centralLoss + 5);
+    if(action==='centralUp') {
+
+        centralLoss=clamp(
+            centralLoss+5,0,100
+        );
     }
 
-    const spotToggle =
+    if(action==='blurDown'&&!ar&&!blurFailed) {
+
+        blurAmount=clamp(
+            blurAmount-5,0,100
+        );
+    }
+
+    if(action==='blurUp'&&!ar&&!blurFailed) {
+
+        blurAmount=clamp(
+            blurAmount+5,0,100
+        );
+    }
+
+    if(action==='blurReset') {
+
+        blurAmount=0;
+    }
+
+    if(action==='contrastDown'&&!ar) {
+
+        contrastAmount=clamp(
+            contrastAmount-5,0,100
+        );
+    }
+
+    if(action==='contrastUp'&&!ar) {
+
+        contrastAmount=clamp(
+            contrastAmount+5,0,100
+        );
+    }
+
+    if(action==='contrastReset') {
+
+        contrastAmount=100;
+    }
+
+    if(action==='hazeDown') {
+
+        hazeAmount=clamp(
+            hazeAmount-5,0,100
+        );
+    }
+
+    if(action==='hazeUp') {
+
+        hazeAmount=clamp(
+            hazeAmount+5,0,100
+        );
+    }
+
+    if(action==='hazeReset') {
+
+        hazeAmount=0;
+    }
+
+    if(action==='glareDown') {
+
+        glareAmount=clamp(
+            glareAmount-5,0,100
+        );
+    }
+
+    if(action==='glareUp') {
+
+        glareAmount=clamp(
+            glareAmount+5,0,100
+        );
+    }
+
+    if(action==='glareReset') {
+
+        glareAmount=0;
+    }
+
+    const spotToggle=
         action.match(/^spot([12])Toggle$/);
 
-    if (spotToggle) {
+    if(spotToggle) {
 
-        const s = spots[Number(spotToggle[1]) - 1];
+        const s=spots[
+            Number(spotToggle[1])-1
+        ];
 
-        s.enabled = !s.enabled;
+        s.enabled=!s.enabled;
     }
 
-    const spotAdjustment = action.match(
+    const spotAdjustment=action.match(
         /^spot([12])(Size|Opacity|X|Y)(Down|Up)$/
     );
 
-    if (spotAdjustment) {
+    if(spotAdjustment) {
 
-        const s =
-            spots[Number(spotAdjustment[1]) - 1];
+        const s=spots[
+            Number(spotAdjustment[1])-1
+        ];
 
-        const property =
+        const property=
             spotAdjustment[2].toLowerCase();
 
-        const direction =
-            spotAdjustment[3] === 'Up' ? 1 : -1;
+        const direction=
+            spotAdjustment[3]==='Up'?1:-1;
 
-        if (property === 'size') {
+        if(property==='size') {
 
-            s.size = clamp(
-                s.size + direction,
-                2,
-                30
+            s.size=clamp(
+                s.size+direction,2,30
             );
         }
 
-        if (property === 'opacity') {
+        if(property==='opacity') {
 
-            s.opacity = clamp(
-                s.opacity + direction * 5,
-                0,
-                100
+            s.opacity=clamp(
+                s.opacity+direction*5,0,100
             );
         }
 
-        if (property === 'x' || property === 'y') {
+        if(property==='x'||property==='y') {
 
-            s[property] = clamp(
-                s[property] + direction * 5,
-                -45,
-                45
+            s[property]=clamp(
+                s[property]+direction*5,
+                -45,45
             );
         }
     }
 
-    if (action === 'glare') {
-        $('#glare').checked = !$('#glare').checked;
+    if(action==='motion') {
+
+        $('#motion').checked=
+            !$('#motion').checked;
     }
 
-    if (action === 'motion') {
-        $('#motion').checked = !$('#motion').checked;
+    if(action==='simulation') {
+
+        simOn=!simOn;
     }
 
-    if (action === 'simulation') {
-        simOn = !simOn;
+    if(action==='floor') {
+
+        floorOn=!floorOn;
     }
 
-    if (action === 'floor') {
-        floorOn = !floorOn;
+    if(action==='ceiling') {
+
+        ceilingOn=!ceilingOn;
     }
 
-    if (action === 'ceiling') {
-        ceilingOn = !ceilingOn;
-    }
+    if(presets[action]&&!ar) {
 
-    if (presets[action] && !scene.is('ar-mode')) {
         setLighting(action);
     }
 
     syncLighting();
+
     syncSettings();
 }
 
 /* =====================================================
    WRIST TRACKING
-
-   Retains the v8.2 positioning and tracking grace.
    ===================================================== */
 
-AFRAME.registerComponent('wrist-follow', {
+AFRAME.registerComponent('wrist-follow',{
 
     init() {
 
-        this.wrist = new THREE.Vector3();
-        this.rotation = new THREE.Quaternion();
-        this.offset = new THREE.Vector3();
+        this.wrist=new THREE.Vector3();
 
-        this.lastTracked = 0;
-        this.hasTracked = false;
+        this.rotation=new THREE.Quaternion();
+
+        this.offset=new THREE.Vector3();
+
+        this.lastTracked=0;
+
+        this.hasTracked=false;
     },
 
     tick(time) {
 
-        const panel = $('#wristPanel');
+        const panel=$('#wristPanel');
 
-        if (
-            !scene.is('vr-mode') &&
+        if(
+            !scene.is('vr-mode')&&
             !scene.is('ar-mode')
         ) {
 
-            panel.object3D.visible = false;
-            this.hasTracked = false;
+            panel.object3D.visible=false;
+
+            this.hasTracked=false;
+
             return;
         }
 
-        const xr = scene.renderer?.xr;
-        const hand = xr?.getHand(0);
-        const wrist = hand?.joints?.wrist;
+        const xr=scene.renderer?.xr;
 
-        if (wrist?.visible) {
+        const hand=xr?.getHand(0);
+
+        const wrist=hand?.joints?.wrist;
+
+        if(wrist?.visible) {
 
             wrist.getWorldPosition(this.wrist);
 
@@ -2337,7 +3194,7 @@ AFRAME.registerComponent('wrist-follow', {
             );
 
             this.offset
-                .set(0, .19, .06)
+                .set(0,.19,.06)
                 .applyQuaternion(this.rotation);
 
             panel.object3D.position
@@ -2348,16 +3205,17 @@ AFRAME.registerComponent('wrist-follow', {
                 this.rotation
             );
 
-            panel.object3D.visible = true;
+            panel.object3D.visible=true;
 
-            this.lastTracked = time;
-            this.hasTracked = true;
+            this.lastTracked=time;
+
+            this.hasTracked=true;
 
         } else {
 
-            panel.object3D.visible =
-                this.hasTracked &&
-                time - this.lastTracked < 2000;
+            panel.object3D.visible=
+                this.hasTracked&&
+                time-this.lastTracked<2000;
         }
     }
 });
@@ -2366,24 +3224,29 @@ AFRAME.registerComponent('wrist-follow', {
    FINGER TOUCH BUTTONS
    ===================================================== */
 
-AFRAME.registerComponent('finger-button-touch', {
+AFRAME.registerComponent('finger-button-touch',{
 
     init() {
 
-        this.tip = new THREE.Vector3();
-        this.local = new THREE.Vector3();
+        this.tip=new THREE.Vector3();
 
-        this.candidate = null;
-        this.since = 0;
-        this.latched = false;
-        this.clearSince = null;
-        this.original = null;
+        this.local=new THREE.Vector3();
+
+        this.candidate=null;
+
+        this.since=0;
+
+        this.latched=false;
+
+        this.clearSince=null;
+
+        this.original=null;
     },
 
     clear() {
 
-        if (
-            this.candidate?.isConnected &&
+        if(
+            this.candidate?.isConnected&&
             this.original
         ) {
 
@@ -2393,160 +3256,177 @@ AFRAME.registerComponent('finger-button-touch', {
             );
         }
 
-        this.candidate = null;
-        this.original = null;
+        this.candidate=null;
+
+        this.original=null;
     },
 
     tick(time) {
 
-        if (
-            !scene.is('vr-mode') &&
+        if(
+            !scene.is('vr-mode')&&
             !scene.is('ar-mode')
         ) {
 
             this.clear();
-            this.latched = false;
+
+            this.latched=false;
+
             return;
         }
 
-        const hand =
+        const hand=
             scene.renderer?.xr?.getHand(1);
 
-        const tip =
+        const tip=
             hand?.joints?.['index-finger-tip'];
 
-        const thumb =
+        const thumb=
             hand?.joints?.['thumb-tip'];
 
-        if (!tip?.visible) {
+        if(!tip?.visible) {
 
             this.clear();
-            this.latched = false;
+
+            this.latched=false;
+
             return;
         }
 
         tip.getWorldPosition(this.tip);
 
-        let hit = null;
+        let hit=null;
 
-        for (
+        for(
             const root of [
                 $('#wristPanel'),
                 $('#tablet')
             ]
         ) {
 
-            if (!root.object3D.visible) continue;
+            if(!root.object3D.visible) continue;
 
-            for (
+            for(
                 const el of
                 root.querySelectorAll('.touch-control')
             ) {
 
-                if (!el.object3D.visible) continue;
+                if(!el.object3D.visible) continue;
 
                 el.object3D.updateWorldMatrix(
-                    true,
-                    false
+                    true,false
                 );
 
                 this.local.copy(this.tip);
 
                 el.object3D.worldToLocal(this.local);
 
-                const g = el.getAttribute('geometry');
+                const g=el.getAttribute('geometry');
 
-                if (
-                    g &&
-                    Math.abs(this.local.x) < g.width / 2 &&
-                    Math.abs(this.local.y) < g.height / 2 &&
-                    this.local.z > -.012 &&
-                    this.local.z < .055
+                if(
+                    g&&
+                    Math.abs(this.local.x)<g.width/2&&
+                    Math.abs(this.local.y)<g.height/2&&
+                    this.local.z>-.012&&
+                    this.local.z<.055
                 ) {
 
-                    hit = el;
+                    hit=el;
+
                     break;
                 }
             }
 
-            if (hit) break;
+            if(hit) break;
         }
 
-        if (!hit && !scene.is('ar-mode')) {
+        if(!hit&&!scene.is('ar-mode')) {
 
-            for (
+            for(
                 const el of
                 document.querySelectorAll('.physical-switch')
             ) {
 
                 el.object3D.updateWorldMatrix(
-                    true,
-                    false
+                    true,false
                 );
 
                 this.local.copy(this.tip);
 
                 el.object3D.worldToLocal(this.local);
 
-                if (this.local.length() < .085) {
+                if(this.local.length()<.085) {
 
-                    hit = el;
+                    hit=el;
+
                     break;
                 }
             }
         }
 
-        if (!hit) {
+        if(!hit) {
 
             this.clear();
 
-            if (this.clearSince === null) {
-                this.clearSince = time;
+            if(this.clearSince===null) {
+
+                this.clearSince=time;
             }
 
-            if (time - this.clearSince > 100) {
-                this.latched = false;
+            if(time-this.clearSince>100) {
+
+                this.latched=false;
             }
 
             return;
         }
 
-        this.clearSince = null;
+        this.clearSince=null;
 
-        if (this.latched) return;
+        if(this.latched) return;
 
-        if (
-            thumb?.visible &&
+        if(
+            thumb?.visible&&
             thumb.getWorldPosition(this.local)
-                .distanceTo(this.tip) < .035
+                .distanceTo(this.tip)<.035
         ) {
 
             this.clear();
+
             return;
         }
 
-        if (hit !== this.candidate) {
+        if(hit!==this.candidate) {
 
             this.clear();
 
-            this.candidate = hit;
-            this.since = time;
+            this.candidate=hit;
 
-            this.original =
-                hit.getAttribute('material')?.color ||
+            this.since=time;
+
+            this.original=
+                hit.getAttribute('material')?.color||
                 '#477bba';
 
-            hit.setAttribute('color', '#e0a34b');
+            hit.setAttribute(
+                'color',
+                '#e0a34b'
+            );
 
             return;
         }
 
-        if (time - this.since >= 140) {
+        const action=hit.dataset.action;
 
-            const action = hit.dataset.action;
+        const dwell=action==='emergency'
+            ?70
+            :140;
+
+        if(time-this.since>=dwell) {
 
             this.clear();
-            this.latched = true;
+
+            this.latched=true;
 
             applyAction(action);
         }
@@ -2554,75 +3434,151 @@ AFRAME.registerComponent('finger-button-touch', {
 });
 
 /* =====================================================
-   TABLET PINCH GRAB
+   TABLET PINCH GRAB WITH ROTATION
+
+   Captures the initial wrist orientation and tablet
+   orientation when the pinch begins.
+
+   Subsequent wrist rotation rotates the tablet while
+   maintaining the original relative orientation.
    ===================================================== */
 
-AFRAME.registerComponent('tablet-grab', {
+AFRAME.registerComponent('tablet-grab',{
 
     init() {
 
-        this.a = new THREE.Vector3();
-        this.b = new THREE.Vector3();
-        this.mid = new THREE.Vector3();
-        this.grip = new THREE.Vector3();
-        this.offset = new THREE.Vector3();
+        this.a=new THREE.Vector3();
 
-        this.was = [false, false];
+        this.b=new THREE.Vector3();
+
+        this.mid=new THREE.Vector3();
+
+        this.grip=new THREE.Vector3();
+
+        this.offset=new THREE.Vector3();
+
+        this.localOffset=new THREE.Vector3();
+
+        this.rotatedOffset=new THREE.Vector3();
+
+        this.wristQ=new THREE.Quaternion();
+
+        this.inverseWristQ=new THREE.Quaternion();
+
+        this.relativeQ=new THREE.Quaternion();
+
+        this.targetQ=new THREE.Quaternion();
+
+        this.targetPosition=new THREE.Vector3();
+
+        this.was=[false,false];
+
+        this.hasRotation=false;
     },
 
     tick() {
 
-        if (
-            !scene.is('vr-mode') &&
+        if(
+            !scene.is('vr-mode')&&
             !scene.is('ar-mode')
         ) {
 
-            tabletHeld = null;
+            tabletHeld=null;
+
+            this.hasRotation=false;
+
             return;
         }
 
-        const t = $('#tablet').object3D;
+        const t=$('#tablet').object3D;
 
-        if (!t.visible) return;
+        if(!t.visible) return;
 
-        const xr = scene.renderer?.xr;
+        const xr=scene.renderer?.xr;
 
-        if (!xr) return;
+        if(!xr) return;
 
-        for (let i = 0; i < 2; i++) {
+        for(let i=0;i<2;i++) {
 
-            const h = xr.getHand(i);
+            const h=xr.getHand(i);
 
-            const a =
+            const a=
                 h?.joints?.['index-finger-tip'];
 
-            const b =
+            const b=
                 h?.joints?.['thumb-tip'];
 
-            if (!a?.visible || !b?.visible) {
+            const wrist=
+                h?.joints?.wrist;
 
-                if (tabletHeld === i) {
-                    tabletHeld = null;
+            if(!a?.visible||!b?.visible) {
+
+                if(tabletHeld===i) {
+
+                    tabletHeld=null;
+
+                    this.hasRotation=false;
                 }
 
-                this.was[i] = false;
+                this.was[i]=false;
+
                 continue;
             }
 
             a.getWorldPosition(this.a);
+
             b.getWorldPosition(this.b);
 
             this.mid.copy(this.a)
                 .add(this.b)
                 .multiplyScalar(.5);
 
-            const d = this.a.distanceTo(this.b);
+            const d=this.a.distanceTo(this.b);
 
-            if (tabletHeld === i) {
+            if(tabletHeld===i) {
 
-                if (d > .055) {
+                if(d>.055) {
 
-                    tabletHeld = null;
+                    tabletHeld=null;
+
+                    this.hasRotation=false;
+
+                } else if(
+                    this.hasRotation&&
+                    wrist?.visible
+                ) {
+
+                    wrist.getWorldQuaternion(
+                        this.wristQ
+                    );
+
+                    this.targetQ.copy(
+                        this.wristQ
+                    ).multiply(
+                        this.relativeQ
+                    );
+
+                    this.rotatedOffset.copy(
+                        this.localOffset
+                    ).applyQuaternion(
+                        this.wristQ
+                    );
+
+                    this.targetPosition.copy(
+                        this.mid
+                    ).add(
+                        this.rotatedOffset
+                    );
+
+                    t.quaternion.slerp(
+                        this.targetQ,
+                        .55
+                    );
+
+                    t.position.lerp(
+                        this.targetPosition,
+                        .65
+                    );
 
                 } else {
 
@@ -2630,27 +3586,54 @@ AFRAME.registerComponent('tablet-grab', {
                         .add(this.offset);
                 }
 
-            } else if (
-                tabletHeld === null &&
-                d < .035 &&
+            } else if(
+                tabletHeld===null&&
+                d<.035&&
                 !this.was[i]
             ) {
 
                 $('#tabletGrip').object3D
                     .getWorldPosition(this.grip);
 
-                if (
-                    this.mid.distanceTo(this.grip) < .12
+                if(
+                    this.mid.distanceTo(this.grip)<.12
                 ) {
 
-                    tabletHeld = i;
+                    tabletHeld=i;
 
                     this.offset.copy(t.position)
                         .sub(this.mid);
+
+                    this.hasRotation=false;
+
+                    if(wrist?.visible) {
+
+                        wrist.getWorldQuaternion(
+                            this.wristQ
+                        );
+
+                        this.inverseWristQ.copy(
+                            this.wristQ
+                        ).invert();
+
+                        this.relativeQ.copy(
+                            this.inverseWristQ
+                        ).multiply(
+                            t.quaternion
+                        );
+
+                        this.localOffset.copy(
+                            this.offset
+                        ).applyQuaternion(
+                            this.inverseWristQ
+                        );
+
+                        this.hasRotation=true;
+                    }
                 }
             }
 
-            this.was[i] = d < .035;
+            this.was[i]=d<.035;
         }
     }
 });
@@ -2659,115 +3642,130 @@ AFRAME.registerComponent('tablet-grab', {
    GRABBABLE ROOM OBJECTS
    ===================================================== */
 
-AFRAME.registerComponent('pinch-grabbable', {});
+AFRAME.registerComponent('pinch-grabbable',{});
 
-AFRAME.registerComponent('pinch-grab-manager', {
+AFRAME.registerComponent('pinch-grab-manager',{
 
     init() {
 
-        this.objects = [
+        this.objects=[
             ...document.querySelectorAll('[pinch-grabbable]')
         ];
 
-        this.holds = {
-            left: null,
-            right: null
+        this.holds={
+            left:null,
+            right:null
         };
 
-        this.wasPinching = {
-            left: false,
-            right: false
+        this.wasPinching={
+            left:false,
+            right:false
         };
 
-        this.tip = new THREE.Vector3();
-        this.thumb = new THREE.Vector3();
-        this.center = new THREE.Vector3();
-        this.world = new THREE.Vector3();
-        this.local = new THREE.Vector3();
+        this.tip=new THREE.Vector3();
+
+        this.thumb=new THREE.Vector3();
+
+        this.center=new THREE.Vector3();
+
+        this.world=new THREE.Vector3();
+
+        this.local=new THREE.Vector3();
     },
 
     release(key) {
 
-        const hold = this.holds[key];
+        const hold=this.holds[key];
 
-        if (!hold) return;
+        if(!hold) return;
 
-        if (hold.el.id === 'near') {
-            hold.el.setAttribute('color', '#e9d84b');
+        if(hold.el.id==='near') {
+
+            hold.el.setAttribute(
+                'color',
+                '#e9d84b'
+            );
         }
 
-        this.holds[key] = null;
+        this.holds[key]=null;
     },
 
     tick() {
 
-        if (
-            !scene.is('vr-mode') ||
+        if(
+            !scene.is('vr-mode')||
             scene.is('ar-mode')
         ) {
 
             this.release('left');
+
             this.release('right');
 
-            this.wasPinching.left = false;
-            this.wasPinching.right = false;
+            this.wasPinching.left=false;
+
+            this.wasPinching.right=false;
 
             return;
         }
 
-        const xr = scene.renderer?.xr;
+        const xr=scene.renderer?.xr;
 
-        if (!xr) return;
+        if(!xr) return;
 
-        for (let i = 0; i < 2; i++) {
+        for(let i=0;i<2;i++) {
 
-            const key = i === 0 ? 'left' : 'right';
+            const key=i===0?'left':'right';
 
-            const hand = xr.getHand(i);
+            const hand=xr.getHand(i);
 
-            const index =
+            const index=
                 hand?.joints?.['index-finger-tip'];
 
-            const thumb =
+            const thumb=
                 hand?.joints?.['thumb-tip'];
 
-            if (!index?.visible || !thumb?.visible) {
+            if(!index?.visible||!thumb?.visible) {
 
                 this.release(key);
-                this.wasPinching[key] = false;
+
+                this.wasPinching[key]=false;
 
                 continue;
             }
 
             index.getWorldPosition(this.tip);
+
             thumb.getWorldPosition(this.thumb);
 
             this.center.copy(this.tip)
                 .add(this.thumb)
                 .multiplyScalar(.5);
 
-            const separation =
+            const separation=
                 this.tip.distanceTo(this.thumb);
 
-            const pinching = separation < .035;
-            const released = separation > .055;
+            const pinching=separation<.035;
 
-            const hold = this.holds[key];
+            const released=separation>.055;
 
-            if (tabletHeld === i) {
+            const hold=this.holds[key];
+
+            if(tabletHeld===i) {
 
                 this.release(key);
-                this.wasPinching[key] = true;
+
+                this.wasPinching[key]=true;
 
                 continue;
             }
 
-            if (hold) {
+            if(hold) {
 
-                if (released) {
+                if(released) {
 
                     this.release(key);
-                    this.wasPinching[key] = false;
+
+                    this.wasPinching[key]=false;
 
                     continue;
                 }
@@ -2783,50 +3781,54 @@ AFRAME.registerComponent('pinch-grab-manager', {
                 hold.el.object3D.position
                     .copy(this.local);
 
-            } else if (
-                pinching &&
+            } else if(
+                pinching&&
                 !this.wasPinching[key]
             ) {
 
-                let nearest = null;
-                let nearestDistance = .18;
+                let nearest=null;
 
-                for (const el of this.objects) {
+                let nearestDistance=.18;
 
-                    if (
-                        this.holds.left?.el === el ||
-                        this.holds.right?.el === el
-                    ) {
-                        continue;
-                    }
+                for(const el of this.objects) {
+
+                    if(
+                        this.holds.left?.el===el||
+                        this.holds.right?.el===el
+                    ) continue;
 
                     el.object3D.getWorldPosition(
                         this.world
                     );
 
-                    const d =
-                        this.center.distanceTo(this.world);
+                    const d=
+                        this.center.distanceTo(
+                            this.world
+                        );
 
-                    if (d < nearestDistance) {
+                    if(d<nearestDistance) {
 
-                        nearest = el;
-                        nearestDistance = d;
+                        nearest=el;
+
+                        nearestDistance=d;
                     }
                 }
 
-                if (nearest) {
+                if(nearest) {
 
                     nearest.object3D.getWorldPosition(
                         this.world
                     );
 
-                    this.holds[key] = {
-                        el: nearest,
-                        offset: this.world.clone()
+                    this.holds[key]={
+
+                        el:nearest,
+
+                        offset:this.world.clone()
                             .sub(this.center)
                     };
 
-                    if (nearest.id === 'near') {
+                    if(nearest.id==='near') {
 
                         nearest.setAttribute(
                             'color',
@@ -2836,7 +3838,7 @@ AFRAME.registerComponent('pinch-grab-manager', {
                 }
             }
 
-            this.wasPinching[key] = pinching;
+            this.wasPinching[key]=pinching;
         }
     }
 });
@@ -2845,40 +3847,40 @@ AFRAME.registerComponent('pinch-grab-manager', {
    MOVING PERSON
    ===================================================== */
 
-AFRAME.registerComponent('moving-person', {
+AFRAME.registerComponent('moving-person',{
 
     tick(time) {
 
-        if ($('#motion').checked) {
+        if($('#motion').checked) {
 
-            $('#person').object3D.position.x =
-                2 + Math.sin(time / 1600) * .55;
+            $('#person').object3D.position.x=
+                2+Math.sin(time/1600)*.55;
         }
     }
 });
 
 /* =====================================================
-   VISION CONTROL PROTECTION
-
-   The tablet and wrist remain subject to visual field
-   loss, but are excluded from distance fog.
+   CONTROL VISIBILITY PROTECTION
    ===================================================== */
 
-AFRAME.registerComponent('control-fog-protection', {
+AFRAME.registerComponent('control-protection',{
 
     init() {
-        this.lastUpdate = 0;
+
+        this.lastUpdate=0;
     },
 
     tick(time) {
 
-        if (time - this.lastUpdate < 500) return;
+        if(time-this.lastUpdate<250) return;
 
-        this.lastUpdate = time;
+        this.lastUpdate=time;
 
-        if (
-            distanceEnabled &&
-            simOn &&
+        protectWristVisibility();
+
+        if(
+            distanceEnabled&&
+            simOn&&
             !scene.is('ar-mode')
         ) {
 
@@ -2893,41 +3895,46 @@ AFRAME.registerComponent('control-fog-protection', {
 
 function setEnvironmentMode() {
 
-    const ar = scene.is('ar-mode');
-    const vr = scene.is('vr-mode');
+    const ar=scene.is('ar-mode');
 
-    $('#virtualRoom').object3D.visible = !ar;
+    const vr=scene.is('vr-mode');
 
-    $('#modeStatus').textContent = ar
-        ? 'Mixed Reality'
-        : vr
-            ? 'Virtual Reality'
-            : 'Browser preview';
+    $('#virtualRoom').object3D.visible=!ar;
 
-    visionPage = 'main';
+    $('#modeStatus').textContent=ar
+        ?'Mixed Reality'
+        :vr
+            ?'Virtual Reality'
+            :'Browser preview';
 
-    if (ar) {
+    visionPage='main';
 
-        currentPage = 'vision';
+    disposeBlurFrames();
+
+    if(ar) {
+
+        currentPage='vision';
 
         scene.removeAttribute('background');
-        scene.object3D.background = null;
 
-        $('#tablet').object3D.visible = false;
+        scene.object3D.background=null;
 
-        tabletHeld = null;
+        $('#tablet').object3D.visible=false;
+
+        tabletHeld=null;
 
     } else {
 
         returnTablet();
+
         setLighting(lightingMode);
     }
 
     syncSettings();
 
-    if (!ar && !vr) {
+    if(!ar&&!vr) {
 
-        $('#wristPanel').object3D.visible = false;
+        $('#wristPanel').object3D.visible=false;
     }
 }
 
@@ -2935,36 +3942,36 @@ async function enterMode(mode) {
 
     try {
 
-        if (!navigator.xr) {
+        if(!navigator.xr) {
 
             alert('WebXR unavailable');
+
             return;
         }
 
-        const type = mode === 'ar'
-            ? 'immersive-ar'
-            : 'immersive-vr';
+        const type=mode==='ar'
+            ?'immersive-ar'
+            :'immersive-vr';
 
-        if (
+        if(
             !await navigator.xr.isSessionSupported(type)
         ) {
 
             alert(
-                mode.toUpperCase() + ' unavailable'
+                mode.toUpperCase()+' unavailable'
             );
 
             return;
         }
 
-        await scene.enterVR(mode === 'ar');
+        await scene.enterVR(mode==='ar');
 
-    } catch (e) {
+    } catch(e) {
 
         console.error(e);
 
         alert(
-            'Unable to enter ' +
-            mode.toUpperCase()
+            'Unable to enter '+mode.toUpperCase()
         );
     }
 }
@@ -2975,53 +3982,104 @@ async function enterMode(mode) {
 
 $('#enterVR').addEventListener(
     'click',
-    () => enterMode('vr')
+    ()=>enterMode('vr')
 );
 
 $('#enterAR').addEventListener(
     'click',
-    () => enterMode('ar')
+    ()=>enterMode('ar')
+);
+
+$('#emergency').addEventListener(
+    'click',
+    emergencyStop
 );
 
 $('#field').addEventListener(
     'input',
-    e => {
+    e=>{
 
-        fieldPercent = +e.target.value;
+        fieldPercent=+e.target.value;
+
         syncSettings();
     }
 );
 
 $('#central').addEventListener(
     'input',
-    e => {
+    e=>{
 
-        centralLoss = +e.target.value;
+        centralLoss=+e.target.value;
+
+        syncSettings();
+    }
+);
+
+$('#blur').addEventListener(
+    'input',
+    e=>{
+
+        if(
+            scene.is('ar-mode')||
+            blurFailed
+        ) return;
+
+        blurAmount=+e.target.value;
+
+        syncSettings();
+    }
+);
+
+$('#contrast').addEventListener(
+    'input',
+    e=>{
+
+        if(scene.is('ar-mode')) return;
+
+        contrastAmount=+e.target.value;
+
+        syncSettings();
+    }
+);
+
+$('#haze').addEventListener(
+    'input',
+    e=>{
+
+        hazeAmount=+e.target.value;
+
+        syncSettings();
+    }
+);
+
+$('#glare').addEventListener(
+    'input',
+    e=>{
+
+        glareAmount=+e.target.value;
+
         syncSettings();
     }
 );
 
 $('#dist').addEventListener(
     'input',
-    e => {
+    e=>{
 
-        useful = +e.target.value;
+        useful=+e.target.value;
+
         syncSettings();
     }
 );
 
 $('#distanceEnabled').addEventListener(
     'change',
-    e => {
+    e=>{
 
-        distanceEnabled = e.target.checked;
+        distanceEnabled=e.target.checked;
+
         syncSettings();
     }
-);
-
-$('#glare').addEventListener(
-    'change',
-    syncSettings
 );
 
 $('#motion').addEventListener(
@@ -3031,7 +4089,7 @@ $('#motion').addEventListener(
 
 $('#toggle').addEventListener(
     'click',
-    () => applyAction('simulation')
+    ()=>applyAction('simulation')
 );
 
 $('#resetVision').addEventListener(
@@ -3041,28 +4099,29 @@ $('#resetVision').addEventListener(
 
 $('#browserFloor').addEventListener(
     'click',
-    () => applyAction('floor')
+    ()=>applyAction('floor')
 );
 
 $('#browserCeiling').addEventListener(
     'click',
-    () => applyAction('ceiling')
+    ()=>applyAction('ceiling')
 );
 
-for (let i = 0; i < 2; i++) {
+for(let i=0;i<2;i++) {
 
-    const n = i + 1;
+    const n=i+1;
 
-    $('#spot' + n + 'Enabled').addEventListener(
+    $('#spot'+n+'Enabled').addEventListener(
         'change',
-        e => {
+        e=>{
 
-            spots[i].enabled = e.target.checked;
+            spots[i].enabled=e.target.checked;
+
             syncSettings();
         }
     );
 
-    for (
+    for(
         const property of [
             'Size',
             'Opacity',
@@ -3071,11 +4130,11 @@ for (let i = 0; i < 2; i++) {
         ]
     ) {
 
-        $('#spot' + n + property).addEventListener(
+        $('#spot'+n+property).addEventListener(
             'input',
-            e => {
+            e=>{
 
-                spots[i][property.toLowerCase()] =
+                spots[i][property.toLowerCase()]=
                     +e.target.value;
 
                 syncSettings();
@@ -3085,29 +4144,29 @@ for (let i = 0; i < 2; i++) {
 }
 
 document.querySelectorAll('[data-light]')
-    .forEach(b => {
+    .forEach(b=>{
 
         b.addEventListener(
             'click',
-            () => applyAction(b.dataset.light)
+            ()=>applyAction(b.dataset.light)
         );
     });
 
 document.querySelectorAll('[data-page]')
-    .forEach(b => {
+    .forEach(b=>{
 
-        b.addEventListener('click', () => {
+        b.addEventListener('click',()=>{
 
-            currentPage = b.dataset.page;
+            currentPage=b.dataset.page;
 
-            visionPage = 'main';
+            visionPage='main';
 
             document.querySelectorAll('.browserPage')
-                .forEach(p => {
+                .forEach(p=>{
 
                     p.classList.toggle(
                         'active',
-                        p.id === 'browser-' + currentPage
+                        p.id==='browser-'+currentPage
                     );
                 });
 
@@ -3116,27 +4175,65 @@ document.querySelectorAll('[data-page]')
     });
 
 /* =====================================================
+   KEYBOARD EMERGENCY OVERRIDE
+
+   Available in browser preview.
+   ===================================================== */
+
+document.addEventListener('keydown',event=>{
+
+    if(
+        event.code==='Escape'||
+        event.code==='KeyX'
+    ) {
+
+        emergencyStop();
+    }
+});
+
+/* =====================================================
    INITIALIZATION
    ===================================================== */
 
-let initialized = false;
+let initialized=false;
 
 function initialize() {
 
-    if (initialized) return;
+    if(initialized) return;
 
-    initialized = true;
+    initialized=true;
 
     buildRoom();
 
     installVisionShader();
 
-    scene.setAttribute('wrist-follow', '');
-    scene.setAttribute('finger-button-touch', '');
-    scene.setAttribute('tablet-grab', '');
-    scene.setAttribute('pinch-grab-manager', '');
-    scene.setAttribute('moving-person', '');
-    scene.setAttribute('control-fog-protection', '');
+    scene.setAttribute(
+        'wrist-follow',''
+    );
+
+    scene.setAttribute(
+        'finger-button-touch',''
+    );
+
+    scene.setAttribute(
+        'tablet-grab',''
+    );
+
+    scene.setAttribute(
+        'pinch-grab-manager',''
+    );
+
+    scene.setAttribute(
+        'moving-person',''
+    );
+
+    scene.setAttribute(
+        'control-protection',''
+    );
+
+    scene.setAttribute(
+        'vision-blur-capture',''
+    );
 
     resetVision();
 
@@ -3145,11 +4242,11 @@ function initialize() {
     setEnvironmentMode();
 
     console.log(
-        'Functional Vision Simulator v8.3 initialized'
+        'Functional Vision Simulator v8.4 initialized'
     );
 }
 
-for (
+for(
     const name of [
         'enter-vr',
         'exit-vr',
@@ -3164,7 +4261,7 @@ for (
     );
 }
 
-if (scene.hasLoaded) {
+if(scene.hasLoaded) {
 
     initialize();
 
@@ -3173,7 +4270,7 @@ if (scene.hasLoaded) {
     scene.addEventListener(
         'loaded',
         initialize,
-        { once: true }
+        {once:true}
     );
 }
 
