@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Functional Vision Simulator v8.4.2</title>
+<title>Functional Vision Simulator v8.4.3</title>
 <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
 
 <style>
@@ -100,13 +100,19 @@ summary {
 <body>
 
 <div id="panel">
-    <strong>Functional Vision Simulator v8.4.2</strong>
+    <strong>Functional Vision Simulator v8.4.3</strong>
 
     <div class="line">
         <button id="enterVR">Enter VR</button>
         <button id="enterAR">Enter AR</button>
     </div>
 
+    <label>Wrist menu activation
+        <select id="wristModeSelect">
+            <option value="always">Always visible</option>
+            <option value="gesture">Palm-up gesture</option>
+        </select>
+    </label>
     <button id="emergency" class="emergency">
         STOP SIMULATION
     </button>
@@ -761,7 +767,7 @@ summary {
         visible="false"
         scale="0.65 0.65 0.65">
 
-        <a-box width="0.44" height="0.32"
+        <a-box id="wristBackground" width="0.44" height="0.32"
             depth="0.018" color="#172c3a">
         </a-box>
 
@@ -849,6 +855,19 @@ const clamp = (v,min,max) =>
    ===================================================== */
 
 let simOn = true;
+let wristExpanded=false;
+let wristSettings=false;
+let wristMode='always';
+try { if(localStorage.getItem('visionWristMode')==='gesture') wristMode='gesture'; } catch(e) {}
+function setWristMode(mode) {
+    wristMode=mode;
+    wristExpanded=false;
+    wristSettings=false;
+    try { localStorage.setItem('visionWristMode',mode); } catch(e) {}
+    $('#wristModeSelect').value=mode;
+    renderWrist();
+}
+
 
 let useful = .5;
 let distanceEnabled = false;
@@ -2238,42 +2257,26 @@ function renderWrist() {
 
     const content=$('#wristContent');
 
-    if(!content.children.length) {
-
-        makeButton(
-            content,
-            'summon',
-            'Summon Tablet',
-            0,
-            .10,
-            .39,
-            .08
-        );
-
-        makeButton(
-            content,
-            'returnTablet',
-            'Return Tablet',
-            0,
-            0,
-            .39,
-            .08
-        );
-
-        const emergencyButton=makeButton(
-            content,
-            'wristSimulation',
-            'STOP SIMULATION',
-            0,
-            -.10,
-            .39,
-            .08
-        );
-
-        emergencyButton.setAttribute(
-            'color',
-            '#b63232'
-        );
+    const layout=wristExpanded?(wristSettings?'settings':'expanded'):'collapsed';
+    if(content.dataset.layout!==layout) {
+        content.replaceChildren();
+        content.dataset.layout=layout;
+        $('#wristBackground').setAttribute('height',wristExpanded?.52:.12);
+        $('#wristBackground').setAttribute('width',wristExpanded?.44:.25);
+        if(!wristExpanded) {
+            makeButton(content,'wristExpand','MENU',0,0,.22,.09);
+        } else if(wristSettings) {
+            makeLabel(content,'Wrist menu mode',.19);
+            makeButton(content,'wristAlways','Always visible',0,.08,.39,.08);
+            makeButton(content,'wristGesture','Palm-up gesture',0,-.03,.39,.08);
+            makeButton(content,'wristBack','Back',0,-.16,.39,.08);
+        } else {
+            makeButton(content,'summon','Summon Tablet',0,.20,.39,.08);
+            makeButton(content,'returnTablet','Return Tablet',0,.10,.39,.08);
+            makeButton(content,'wristSimulation','STOP SIMULATION',0,0,.39,.08);
+            makeButton(content,'wristSettings','Settings',0,-.10,.39,.08);
+            makeButton(content,'wristCollapse','Collapse',0,-.20,.39,.08);
+        }
     }
 
     const control=content.querySelector('[data-action="wristSimulation"]');
@@ -2909,6 +2912,16 @@ function applyAction(action) {
 
     const ar=scene.is('ar-mode');
 
+    if(action==='wristExpand'||action==='wristCollapse'||action==='wristSettings'||action==='wristBack') {
+        wristExpanded=action!=='wristCollapse';
+        wristSettings=action==='wristSettings';
+        renderWrist();
+        return;
+    }
+    if(action==='wristAlways'||action==='wristGesture') {
+        setWristMode(action==='wristGesture'?'gesture':'always');
+        return;
+    }
     if(action==='wristSimulation') {
         if(simOn) {
             emergencyStop();
@@ -2929,6 +2942,9 @@ function applyAction(action) {
     if(action==='summon') {
 
         summonTablet();
+        wristExpanded=false;
+        wristSettings=false;
+        renderWrist();
 
         return;
     }
@@ -3191,6 +3207,11 @@ AFRAME.registerComponent('wrist-follow',{
 
         this.offset=new THREE.Vector3();
 
+        this.palmA=new THREE.Vector3();
+        this.palmB=new THREE.Vector3();
+        this.palmNormal=new THREE.Vector3();
+        this.palmSince=null;
+        this.palmVisible=false;
         this.lastTracked=0;
 
         this.hasTracked=false;
@@ -3238,7 +3259,29 @@ AFRAME.registerComponent('wrist-follow',{
                 this.rotation
             );
 
-            panel.object3D.visible=true;
+            if(wristMode==='gesture') {
+                const index=hand.joints['index-finger-metacarpal'];
+                const pinky=hand.joints['pinky-finger-metacarpal'];
+                let palmUp=false;
+                if(index?.visible&&pinky?.visible) {
+                    index.getWorldPosition(this.palmA).sub(this.wrist);
+                    pinky.getWorldPosition(this.palmB).sub(this.wrist);
+                    this.palmNormal.crossVectors(this.palmA,this.palmB).normalize();
+                    palmUp=this.palmNormal.y>(this.palmVisible?.30:.60);
+                }
+                if(palmUp) {
+                    if(this.palmSince===null) this.palmSince=time;
+                    if(time-this.palmSince>=200) this.palmVisible=true;
+                } else {
+                    this.palmSince=null;
+                    this.palmVisible=false;
+                }
+                panel.object3D.visible=this.palmVisible;
+            } else {
+                this.palmSince=null;
+                this.palmVisible=false;
+                panel.object3D.visible=true;
+            }
 
             this.lastTracked=time;
 
@@ -3247,7 +3290,7 @@ AFRAME.registerComponent('wrist-follow',{
         } else {
 
             panel.object3D.visible=
-                this.hasTracked&&
+                wristMode==='always'&&this.hasTracked&&
                 time-this.lastTracked<2000;
         }
     }
@@ -3358,10 +3401,10 @@ AFRAME.registerComponent('finger-button-touch',{
 
                 if(
                     g&&
-                    Math.abs(this.local.x)<g.width/2&&
-                    Math.abs(this.local.y)<g.height/2&&
-                    this.local.z>-.012&&
-                    this.local.z<.055
+                    Math.abs(this.local.x)<g.width/2+(root.id==='wristPanel'?.008:0)&&
+                    Math.abs(this.local.y)<g.height/2+(root.id==='wristPanel'?.008:0)&&
+                    this.local.z>(root.id==='wristPanel'?-.025:-.012)&&
+                    this.local.z<(root.id==='wristPanel'?.075:.055)
                 ) {
 
                     hit=el;
@@ -3941,6 +3984,8 @@ function setEnvironmentMode() {
             :'Browser preview';
 
     visionPage='main';
+    wristExpanded=false;
+    wristSettings=false;
 
     disposeBlurFrames();
 
@@ -4012,6 +4057,9 @@ async function enterMode(mode) {
 /* =====================================================
    BROWSER EVENT LISTENERS
    ===================================================== */
+
+$('#wristModeSelect').value=wristMode;
+$('#wristModeSelect').addEventListener('change',e=>setWristMode(e.target.value));
 
 $('#enterVR').addEventListener(
     'click',
@@ -4275,7 +4323,7 @@ function initialize() {
     setEnvironmentMode();
 
     console.log(
-        'Functional Vision Simulator v8.4.2 initialized'
+        'Functional Vision Simulator v8.4.3 initialized'
     );
 }
 
