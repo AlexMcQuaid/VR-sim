@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Functional Vision Simulator v8.4.2</title>
+<title>Functional Vision Simulator v8.5</title>
 <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
 
 <style>
@@ -100,13 +100,19 @@ summary {
 <body>
 
 <div id="panel">
-    <strong>Functional Vision Simulator v8.4.2</strong>
+    <strong>Functional Vision Simulator v8.5</strong>
 
     <div class="line">
         <button id="enterVR">Enter VR</button>
         <button id="enterAR">Enter AR</button>
     </div>
 
+    <label>Wrist menu activation
+        <select id="wristModeSelect">
+            <option value="always">Always visible</option>
+            <option value="gesture">Palm-up gesture</option>
+        </select>
+    </label>
     <button id="emergency" class="emergency">
         STOP SIMULATION
     </button>
@@ -118,6 +124,8 @@ summary {
     </div>
 
     <section id="browser-vision" class="browserPage active">
+<label>Edit eyes <select id="eyeSelect"><option value="both">Both eyes</option><option value="left">Left eye</option><option value="right">Right eye</option></select></label>
+<label>Vision mode <select id="eyeModeSelect"><option value="functional">Functional vision</option><option value="light">Light perception approximation</option><option value="none">No light perception</option><option value="mixed" disabled>Mixed</option></select></label>
 
         <details open>
             <summary>Visual field</summary>
@@ -761,7 +769,7 @@ summary {
         visible="false"
         scale="0.65 0.65 0.65">
 
-        <a-box width="0.44" height="0.32"
+        <a-box id="wristBackground" width="0.44" height="0.32"
             depth="0.018" color="#172c3a">
         </a-box>
 
@@ -849,6 +857,19 @@ const clamp = (v,min,max) =>
    ===================================================== */
 
 let simOn = true;
+let wristExpanded=false;
+let wristSettings=false;
+let wristMode='always';
+try { if(localStorage.getItem('visionWristMode')==='gesture') wristMode='gesture'; } catch(e) {}
+function setWristMode(mode) {
+    wristMode=mode;
+    wristExpanded=false;
+    wristSettings=false;
+    try { localStorage.setItem('visionWristMode',mode); } catch(e) {}
+    $('#wristModeSelect').value=mode;
+    renderWrist();
+}
+
 
 let useful = .5;
 let distanceEnabled = false;
@@ -891,6 +912,39 @@ function createSpots() {
 }
 
 let spots = createSpots();
+let eyeSelection='both', eyeMode='functional';
+function defaultEye(){return {fieldPercent:100,centralLoss:0,blurAmount:0,contrastAmount:100,hazeAmount:0,glareAmount:0,spots:createSpots(),eyeMode:'functional'};}
+let eyes={left:defaultEye(),right:defaultEye()};
+function selectedEye(){return eyes[eyeSelection==='right'?'right':'left'];}
+function editEye(key,value,index=null){
+    for(const side of eyeSelection==='both'?['left','right']:[eyeSelection]) {
+        if(index===null) eyes[side][key]=value;
+        else eyes[side].spots[index][key]=value;
+    }
+    loadEye();
+}
+function loadEye(){const e=selectedEye();
+    fieldPercent=e.fieldPercent;
+    centralLoss=e.centralLoss;
+    blurAmount=e.blurAmount;
+    contrastAmount=e.contrastAmount;
+    hazeAmount=e.hazeAmount;
+    glareAmount=e.glareAmount;
+    spots=e.spots; eyeMode=e.eyeMode;
+}
+function eyeValue(key,suffix='',index=null){
+    const get=e=>index===null?e[key]:e.spots[index][key];
+    if(eyeSelection==='both'&&get(eyes.left)!==get(eyes.right))return 'Mixed';
+    const v=get(selectedEye()); return (typeof v==='boolean'?(v?'ON':'OFF'):v)+suffix;
+}
+function selectEye(side){eyeSelection=side;loadEye();syncSettings();}
+function renderEye(camera,renderer){
+    if(renderer.xr.isPresenting){const cams=renderer.xr.getCamera().cameras;
+        if(cams&&cams.length>1){if(camera===cams[0])return eyes.left;if(camera===cams[1])return eyes.right;}
+    }
+    return selectedEye();
+}
+
 
 const presets = {
     morning:{
@@ -1125,6 +1179,7 @@ function installVisionShader() {
     visionUniforms={
 
         enabled:{value:1},
+        eyeMode:{value:0},
 
         peripheralEnabled:{value:0},
         peripheralAngle:{value:55},
@@ -1223,6 +1278,7 @@ function installVisionShader() {
             uniform float haze;
             uniform float contrastLoss;
 
+            uniform float eyeMode;
             uniform float blurActive;
             uniform sampler2D blurTexture;
             uniform float blurAmount;
@@ -1304,6 +1360,12 @@ function installVisionShader() {
             void main() {
 
                 if(enabled<0.5) discard;
+                if(eyeMode>1.5){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+                if(eyeMode>0.5){
+                    // Broad directional light approximation; no recognizable scene detail.
+                    float light=0.08+0.25*exp(-dot(vRay-vec2(-0.35,0.25),vRay-vec2(-0.35,0.25))*1.2);
+                    gl_FragColor=vec4(vec3(light),1.);return;
+                }
 
                 float eccentricity=
                     atan(length(vRay))*DEG;
@@ -1447,6 +1509,8 @@ function installVisionShader() {
     ) {
 
         const u=visionUniforms;
+        const eye=renderEye(camera,renderer);
+        updateVisionShader(eye);
 
         // Force per-eye sampler and projection-dependent uniform uploads.
         visionMesh.material.uniformsNeedUpdate=true;
@@ -1454,7 +1518,7 @@ function installVisionShader() {
 
         if(
             !simOn ||
-            blurAmount<=0 ||
+            eye.blurAmount<=0 ||
             scene.is('ar-mode') ||
             blurFailed
         ) return;
@@ -1493,7 +1557,7 @@ function installVisionShader() {
     updateVisionShader();
 }
 
-function updateVisionShader() {
+function updateVisionShader(eye=selectedEye()) {
 
     if(!visionUniforms) return;
 
@@ -1502,20 +1566,21 @@ function updateVisionShader() {
     const ar=scene.is('ar-mode');
 
     u.enabled.value=simOn?1:0;
+    u.eyeMode.value=eye.eyeMode==='none'?2:eye.eyeMode==='light'?1:0;
 
     u.peripheralEnabled.value=
-        fieldPercent<100?1:0;
+        eye.fieldPercent<100?1:0;
 
     u.peripheralAngle.value=
-        8+47*((fieldPercent-20)/80);
+        8+47*((eye.fieldPercent-20)/80);
 
     u.centralAngle.value=
-        centralLoss*.40;
+        eye.centralLoss*.40;
 
     for(let i=0;i<2;i++) {
 
         const n=i+1;
-        const spot=spots[i];
+        const spot=eye.spots[i];
 
         u['spot'+n+'Enabled'].value=
             spot.enabled?1:0;
@@ -1531,19 +1596,19 @@ function updateVisionShader() {
             spot.opacity/100;
     }
 
-    u.glare.value=glareAmount/100;
+    u.glare.value=eye.glareAmount/100;
 
-    u.haze.value=hazeAmount/100;
+    u.haze.value=eye.hazeAmount/100;
 
     u.contrastLoss.value=ar
         ?0
-        :1-contrastAmount/100;
+        :1-eye.contrastAmount/100;
 
     u.blurAmount.value=ar
         ?0
-        :blurAmount/100;
+        :eye.blurAmount/100;
 
-    if(!simOn||ar||blurAmount===0) {
+    if(!simOn||ar||eye.blurAmount===0) {
 
         u.blurActive.value=0;
     }
@@ -1689,7 +1754,7 @@ function captureBlurScene() {
 
     if(
         !simOn ||
-        blurAmount<=0 ||
+        (eyes.left.blurAmount<=0 && eyes.right.blurAmount<=0) ||
         scene.is('ar-mode') ||
         blurFailed ||
         !visionMesh ||
@@ -1787,8 +1852,7 @@ function captureBlurScene() {
         );
 
         blurFailed=true;
-
-        blurAmount=0;
+        eyes.left.blurAmount=eyes.right.blurAmount=0;loadEye();
 
         if(visionUniforms) {
 
@@ -1942,7 +2006,7 @@ function resetVision() {
 
     glareAmount=0;
 
-    spots=createSpots();
+    eyes={left:defaultEye(),right:defaultEye()};loadEye();
 
     syncSettings();
 }
@@ -1951,39 +2015,41 @@ function syncSettings() {
 
     const ar=scene.is('ar-mode');
 
+    $('#eyeSelect').value=eyeSelection;
+    $('#eyeModeSelect').value=eyeValue('eyeMode')==='Mixed'?'mixed':eyeMode;
     $('#field').value=fieldPercent;
 
     $('#fieldVal').textContent=
-        fieldPercent+'%';
+        eyeValue('fieldPercent','%');
 
     $('#central').value=centralLoss;
 
     $('#centralVal').textContent=
-        centralLoss+'%';
+        eyeValue('centralLoss','%');
 
     $('#blur').value=blurAmount;
 
     $('#blurVal').textContent=
-        blurAmount+'%';
+        eyeValue('blurAmount','%');
 
     $('#blur').disabled=ar||blurFailed;
 
     $('#contrast').value=contrastAmount;
 
     $('#contrastVal').textContent=
-        contrastAmount+'%';
+        eyeValue('contrastAmount','%');
 
     $('#contrast').disabled=ar;
 
     $('#haze').value=hazeAmount;
 
     $('#hazeVal').textContent=
-        hazeAmount+'%';
+        eyeValue('hazeAmount','%');
 
     $('#glare').value=glareAmount;
 
     $('#glareVal').textContent=
-        glareAmount+'%';
+        eyeValue('glareAmount','%');
 
     $('#clarityNotice').textContent=ar
         ?'Blur and contrast are unavailable in AR. Cloudiness remains available.'
@@ -2013,6 +2079,7 @@ function syncSettings() {
         const n=i+1;
         const s=spots[i];
 
+        $('#spot'+n+'Enabled').indeterminate=eyeValue('enabled','',i)==='Mixed';
         $('#spot'+n+'Enabled').checked=
             s.enabled;
 
@@ -2020,25 +2087,25 @@ function syncSettings() {
             s.size;
 
         $('#spot'+n+'SizeVal').textContent=
-            s.size+'°';
+            eyeValue('size','°',i);
 
         $('#spot'+n+'Opacity').value=
             s.opacity;
 
         $('#spot'+n+'OpacityVal').textContent=
-            s.opacity+'%';
+            eyeValue('opacity','%',i);
 
         $('#spot'+n+'X').value=
             s.x;
 
         $('#spot'+n+'XVal').textContent=
-            s.x+'°';
+            eyeValue('x','°',i);
 
         $('#spot'+n+'Y').value=
             s.y;
 
         $('#spot'+n+'YVal').textContent=
-            s.y+'°';
+            eyeValue('y','°',i);
     }
 
     $('#toggle').textContent=simOn
@@ -2238,42 +2305,26 @@ function renderWrist() {
 
     const content=$('#wristContent');
 
-    if(!content.children.length) {
-
-        makeButton(
-            content,
-            'summon',
-            'Summon Tablet',
-            0,
-            .10,
-            .39,
-            .08
-        );
-
-        makeButton(
-            content,
-            'returnTablet',
-            'Return Tablet',
-            0,
-            0,
-            .39,
-            .08
-        );
-
-        const emergencyButton=makeButton(
-            content,
-            'wristSimulation',
-            'STOP SIMULATION',
-            0,
-            -.10,
-            .39,
-            .08
-        );
-
-        emergencyButton.setAttribute(
-            'color',
-            '#b63232'
-        );
+    const layout=wristExpanded?(wristSettings?'settings':'expanded'):'collapsed';
+    if(content.dataset.layout!==layout) {
+        content.replaceChildren();
+        content.dataset.layout=layout;
+        $('#wristBackground').setAttribute('height',wristExpanded?.52:.12);
+        $('#wristBackground').setAttribute('width',wristExpanded?.44:.25);
+        if(!wristExpanded) {
+            makeButton(content,'wristExpand','MENU',0,0,.22,.09);
+        } else if(wristSettings) {
+            makeLabel(content,'Wrist menu mode',.19);
+            makeButton(content,'wristAlways','Always visible',0,.08,.39,.08);
+            makeButton(content,'wristGesture','Palm-up gesture',0,-.03,.39,.08);
+            makeButton(content,'wristBack','Back',0,-.16,.39,.08);
+        } else {
+            makeButton(content,'summon','Summon Tablet',0,.20,.39,.08);
+            makeButton(content,'returnTablet','Return Tablet',0,.10,.39,.08);
+            makeButton(content,'wristSimulation','STOP SIMULATION',0,0,.39,.08);
+            makeButton(content,'wristSettings','Settings',0,-.10,.39,.08);
+            makeButton(content,'wristCollapse','Collapse',0,-.20,.39,.08);
+        }
     }
 
     const control=content.querySelector('[data-action="wristSimulation"]');
@@ -2345,41 +2396,55 @@ function renderVisionPage(content) {
 
     const ar=scene.is('ar-mode');
 
+    if(visionPage==='eyes') {
+        makeButton(content,'eye:both','Both eyes'+(eyeSelection==='both'?' *':''),0,.12,.41);
+        makeButton(content,'eye:left','Left eye'+(eyeSelection==='left'?' *':''),0,.043,.41);
+        makeButton(content,'eye:right','Right eye'+(eyeSelection==='right'?' *':''),0,-.034,.41);
+        makeButton(content,'visionPage:eyeMode','Mode: '+eyeValue('eyeMode'),0,-.111,.41);
+        makeBack(content);return;
+    }
+    if(visionPage==='eyeMode') {
+        makeButton(content,'eyeMode:functional','Functional vision',0,.12,.41);
+        makeButton(content,'eyeMode:light','Light perception',0,.025,.41);
+        makeButton(content,'eyeMode:none','No light perception',0,-.07,.41);
+        makeBack(content,'eyes');return;
+    }
     if(visionPage==='main') {
+        makeButton(content,'visionPage:eyes','Eyes: '+eyeSelection,0,.16,.41,.052);
 
         makeButton(
             content,
             'visionPage:field',
             'Visual Field',
-            0,.12,.41
+            0,.09,.41,.052
         );
 
         makeButton(
             content,
             'visionPage:spots',
             'Blind Spots',
-            0,.043,.41
+            0,.02,.41,.052
         );
 
         makeButton(
             content,
             'visionPage:clarity',
             'Visual Clarity',
-            0,-.034,.41
+            0,-.05,.41,.052
         );
 
         makeButton(
             content,
             'visionPage:distance',
             'Distance / Glare',
-            0,-.111,.41
+            0,-.12,.41,.052
         );
 
         makeButton(
             content,
             'visionPage:simulation',
             'Simulation Controls',
-            0,-.220,.41
+            0,-.19,.41,.052
         );
 
         return;
@@ -2420,7 +2485,7 @@ function renderVisionPage(content) {
         makeAdjustment(
             content,
             'Peripheral field',
-            fieldPercent+'%',
+            eyeValue('fieldPercent','%'),
             'field',
             .12
         );
@@ -2428,7 +2493,7 @@ function renderVisionPage(content) {
         makeAdjustment(
             content,
             'Central loss',
-            centralLoss+'%',
+            eyeValue('centralLoss','%'),
             'central',
             -.035
         );
@@ -2445,7 +2510,7 @@ function renderVisionPage(content) {
             makeButton(
                 content,
                 'visionPage:blur',
-                'Blur: '+blurAmount+'%',
+                'Blur: '+eyeValue('blurAmount','%'),
                 0,.12,.41
             );
 
@@ -2463,7 +2528,7 @@ function renderVisionPage(content) {
             makeButton(
                 content,
                 'visionPage:contrast',
-                'Contrast: '+contrastAmount+'%',
+                'Contrast: '+eyeValue('contrastAmount','%'),
                 0,.025,.41
             );
 
@@ -2479,7 +2544,7 @@ function renderVisionPage(content) {
         makeButton(
             content,
             'visionPage:haze',
-            'Cloudiness: '+hazeAmount+'%',
+            'Cloudiness: '+eyeValue('hazeAmount','%'),
             0,-.07,.41
         );
 
@@ -2495,7 +2560,7 @@ function renderVisionPage(content) {
             makeAdjustment(
                 content,
                 'Visual blur',
-                blurAmount+'%',
+                eyeValue('blurAmount','%'),
                 'blur',
                 .11
             );
@@ -2534,7 +2599,7 @@ function renderVisionPage(content) {
             makeAdjustment(
                 content,
                 'Contrast sensitivity',
-                contrastAmount+'%',
+                eyeValue('contrastAmount','%'),
                 'contrast',
                 .11
             );
@@ -2565,7 +2630,7 @@ function renderVisionPage(content) {
         makeAdjustment(
             content,
             'Cloudiness',
-            hazeAmount+'%',
+            eyeValue('hazeAmount','%'),
             'haze',
             .11
         );
@@ -2615,7 +2680,7 @@ function renderVisionPage(content) {
         makeButton(
             content,
             'visionPage:glare',
-            'Glare: '+glareAmount+'%',
+            'Glare: '+eyeValue('glareAmount','%'),
             0,-.13,.41
         );
 
@@ -2629,7 +2694,7 @@ function renderVisionPage(content) {
         makeAdjustment(
             content,
             'Glare intensity',
-            glareAmount+'%',
+            eyeValue('glareAmount','%'),
             'glare',
             .11
         );
@@ -2652,7 +2717,7 @@ function renderVisionPage(content) {
             content,
             'visionPage:spot1',
             'Blind Spot 1: '+(
-                spots[0].enabled?'ON':'OFF'
+                eyeValue('enabled','',0)
             ),
             0,.09,.41
         );
@@ -2661,7 +2726,7 @@ function renderVisionPage(content) {
             content,
             'visionPage:spot2',
             'Blind Spot 2: '+(
-                spots[1].enabled?'ON':'OFF'
+                eyeValue('enabled','',1)
             ),
             0,-.02,.41
         );
@@ -2684,7 +2749,7 @@ function renderVisionPage(content) {
             content,
             'spot'+n+'Toggle',
             'Spot '+n+': '+(
-                spot.enabled?'ON':'OFF'
+                eyeValue('enabled','',n-1)
             ),
             0,.11,.41
         );
@@ -2721,7 +2786,7 @@ function renderVisionPage(content) {
         makeAdjustment(
             content,
             'Radius',
-            spot.size+' deg',
+            eyeValue('size',' deg',n-1),
             'spot'+n+'Size',
             .12
         );
@@ -2729,7 +2794,7 @@ function renderVisionPage(content) {
         makeAdjustment(
             content,
             'Opacity',
-            spot.opacity+'%',
+            eyeValue('opacity','%',n-1),
             'spot'+n+'Opacity',
             -.035
         );
@@ -2752,7 +2817,7 @@ function renderVisionPage(content) {
         makeAdjustment(
             content,
             'Horizontal',
-            spot.x+' deg',
+            eyeValue('x',' deg',n-1),
             'spot'+n+'X',
             .12
         );
@@ -2760,7 +2825,7 @@ function renderVisionPage(content) {
         makeAdjustment(
             content,
             'Vertical',
-            spot.y+' deg',
+            eyeValue('y',' deg',n-1),
             'spot'+n+'Y',
             -.035
         );
@@ -2906,9 +2971,21 @@ function renderTablet() {
 function applyAction(action) {
 
     if(!action) return;
+    if(action.startsWith('eye:')){selectEye(action.slice(4));return;}
+    if(action.startsWith('eyeMode:')){editEye('eyeMode',action.slice(8));syncSettings();return;}
 
     const ar=scene.is('ar-mode');
 
+    if(action==='wristExpand'||action==='wristCollapse'||action==='wristSettings'||action==='wristBack') {
+        wristExpanded=action!=='wristCollapse';
+        wristSettings=action==='wristSettings';
+        renderWrist();
+        return;
+    }
+    if(action==='wristAlways'||action==='wristGesture') {
+        setWristMode(action==='wristGesture'?'gesture':'always');
+        return;
+    }
     if(action==='wristSimulation') {
         if(simOn) {
             emergencyStop();
@@ -2929,6 +3006,9 @@ function applyAction(action) {
     if(action==='summon') {
 
         summonTablet();
+        wristExpanded=false;
+        wristSettings=false;
+        renderWrist();
 
         return;
     }
@@ -2993,106 +3073,106 @@ function applyAction(action) {
 
     if(action==='fieldDown') {
 
-        fieldPercent=clamp(
+        editEye('fieldPercent',clamp(
             fieldPercent-5,20,100
-        );
+        ));
     }
 
     if(action==='fieldUp') {
 
-        fieldPercent=clamp(
+        editEye('fieldPercent',clamp(
             fieldPercent+5,20,100
-        );
+        ));
     }
 
     if(action==='centralDown') {
 
-        centralLoss=clamp(
+        editEye('centralLoss',clamp(
             centralLoss-5,0,100
-        );
+        ));
     }
 
     if(action==='centralUp') {
 
-        centralLoss=clamp(
+        editEye('centralLoss',clamp(
             centralLoss+5,0,100
-        );
+        ));
     }
 
     if(action==='blurDown'&&!ar&&!blurFailed) {
 
-        blurAmount=clamp(
+        editEye('blurAmount',clamp(
             blurAmount-5,0,100
-        );
+        ));
     }
 
     if(action==='blurUp'&&!ar&&!blurFailed) {
 
-        blurAmount=clamp(
+        editEye('blurAmount',clamp(
             blurAmount+5,0,100
-        );
+        ));
     }
 
     if(action==='blurReset') {
 
-        blurAmount=0;
+        editEye('blurAmount',0);
     }
 
     if(action==='contrastDown'&&!ar) {
 
-        contrastAmount=clamp(
+        editEye('contrastAmount',clamp(
             contrastAmount-5,0,100
-        );
+        ));
     }
 
     if(action==='contrastUp'&&!ar) {
 
-        contrastAmount=clamp(
+        editEye('contrastAmount',clamp(
             contrastAmount+5,0,100
-        );
+        ));
     }
 
     if(action==='contrastReset') {
 
-        contrastAmount=100;
+        editEye('contrastAmount',100);
     }
 
     if(action==='hazeDown') {
 
-        hazeAmount=clamp(
+        editEye('hazeAmount',clamp(
             hazeAmount-5,0,100
-        );
+        ));
     }
 
     if(action==='hazeUp') {
 
-        hazeAmount=clamp(
+        editEye('hazeAmount',clamp(
             hazeAmount+5,0,100
-        );
+        ));
     }
 
     if(action==='hazeReset') {
 
-        hazeAmount=0;
+        editEye('hazeAmount',0);
     }
 
     if(action==='glareDown') {
 
-        glareAmount=clamp(
+        editEye('glareAmount',clamp(
             glareAmount-5,0,100
-        );
+        ));
     }
 
     if(action==='glareUp') {
 
-        glareAmount=clamp(
+        editEye('glareAmount',clamp(
             glareAmount+5,0,100
-        );
+        ));
     }
 
     if(action==='glareReset') {
 
-        glareAmount=0;
+        editEye('glareAmount',0);
     }
 
     const spotToggle=
@@ -3104,7 +3184,7 @@ function applyAction(action) {
             Number(spotToggle[1])-1
         ];
 
-        s.enabled=!s.enabled;
+        editEye('enabled',!s.enabled,Number(spotToggle[1])-1);
     }
 
     const spotAdjustment=action.match(
@@ -3125,24 +3205,24 @@ function applyAction(action) {
 
         if(property==='size') {
 
-            s.size=clamp(
+            editEye('size',clamp(
                 s.size+direction,2,30
-            );
+            ),Number(spotAdjustment[1])-1);
         }
 
         if(property==='opacity') {
 
-            s.opacity=clamp(
+            editEye('opacity',clamp(
                 s.opacity+direction*5,0,100
-            );
+            ),Number(spotAdjustment[1])-1);
         }
 
         if(property==='x'||property==='y') {
 
-            s[property]=clamp(
+            editEye(property,clamp(
                 s[property]+direction*5,
                 -45,45
-            );
+            ),Number(spotAdjustment[1])-1);
         }
     }
 
@@ -3191,6 +3271,11 @@ AFRAME.registerComponent('wrist-follow',{
 
         this.offset=new THREE.Vector3();
 
+        this.palmA=new THREE.Vector3();
+        this.palmB=new THREE.Vector3();
+        this.palmNormal=new THREE.Vector3();
+        this.palmSince=null;
+        this.palmVisible=false;
         this.lastTracked=0;
 
         this.hasTracked=false;
@@ -3238,7 +3323,29 @@ AFRAME.registerComponent('wrist-follow',{
                 this.rotation
             );
 
-            panel.object3D.visible=true;
+            if(wristMode==='gesture') {
+                const index=hand.joints['index-finger-metacarpal'];
+                const pinky=hand.joints['pinky-finger-metacarpal'];
+                let palmUp=false;
+                if(index?.visible&&pinky?.visible) {
+                    index.getWorldPosition(this.palmA).sub(this.wrist);
+                    pinky.getWorldPosition(this.palmB).sub(this.wrist);
+                    this.palmNormal.crossVectors(this.palmA,this.palmB).normalize();
+                    palmUp=this.palmNormal.y>(this.palmVisible?.30:.60);
+                }
+                if(palmUp) {
+                    if(this.palmSince===null) this.palmSince=time;
+                    if(time-this.palmSince>=200) this.palmVisible=true;
+                } else {
+                    this.palmSince=null;
+                    this.palmVisible=false;
+                }
+                panel.object3D.visible=this.palmVisible;
+            } else {
+                this.palmSince=null;
+                this.palmVisible=false;
+                panel.object3D.visible=true;
+            }
 
             this.lastTracked=time;
 
@@ -3247,7 +3354,7 @@ AFRAME.registerComponent('wrist-follow',{
         } else {
 
             panel.object3D.visible=
-                this.hasTracked&&
+                wristMode==='always'&&this.hasTracked&&
                 time-this.lastTracked<2000;
         }
     }
@@ -3358,10 +3465,10 @@ AFRAME.registerComponent('finger-button-touch',{
 
                 if(
                     g&&
-                    Math.abs(this.local.x)<g.width/2&&
-                    Math.abs(this.local.y)<g.height/2&&
-                    this.local.z>-.012&&
-                    this.local.z<.055
+                    Math.abs(this.local.x)<g.width/2+(root.id==='wristPanel'?.008:0)&&
+                    Math.abs(this.local.y)<g.height/2+(root.id==='wristPanel'?.008:0)&&
+                    this.local.z>(root.id==='wristPanel'?-.025:-.012)&&
+                    this.local.z<(root.id==='wristPanel'?.075:.055)
                 ) {
 
                     hit=el;
@@ -3941,6 +4048,8 @@ function setEnvironmentMode() {
             :'Browser preview';
 
     visionPage='main';
+    wristExpanded=false;
+    wristSettings=false;
 
     disposeBlurFrames();
 
@@ -4013,6 +4122,11 @@ async function enterMode(mode) {
    BROWSER EVENT LISTENERS
    ===================================================== */
 
+$('#eyeSelect').addEventListener('change',e=>selectEye(e.target.value));
+$('#eyeModeSelect').addEventListener('change',e=>{editEye('eyeMode',e.target.value);syncSettings();});
+$('#wristModeSelect').value=wristMode;
+$('#wristModeSelect').addEventListener('change',e=>setWristMode(e.target.value));
+
 $('#enterVR').addEventListener(
     'click',
     ()=>enterMode('vr')
@@ -4032,7 +4146,7 @@ $('#field').addEventListener(
     'input',
     e=>{
 
-        fieldPercent=+e.target.value;
+        editEye('fieldPercent',+e.target.value);
 
         syncSettings();
     }
@@ -4042,7 +4156,7 @@ $('#central').addEventListener(
     'input',
     e=>{
 
-        centralLoss=+e.target.value;
+        editEye('centralLoss',+e.target.value);
 
         syncSettings();
     }
@@ -4057,7 +4171,7 @@ $('#blur').addEventListener(
             blurFailed
         ) return;
 
-        blurAmount=+e.target.value;
+        editEye('blurAmount',+e.target.value);
 
         syncSettings();
     }
@@ -4069,7 +4183,7 @@ $('#contrast').addEventListener(
 
         if(scene.is('ar-mode')) return;
 
-        contrastAmount=+e.target.value;
+        editEye('contrastAmount',+e.target.value);
 
         syncSettings();
     }
@@ -4079,7 +4193,7 @@ $('#haze').addEventListener(
     'input',
     e=>{
 
-        hazeAmount=+e.target.value;
+        editEye('hazeAmount',+e.target.value);
 
         syncSettings();
     }
@@ -4089,7 +4203,7 @@ $('#glare').addEventListener(
     'input',
     e=>{
 
-        glareAmount=+e.target.value;
+        editEye('glareAmount',+e.target.value);
 
         syncSettings();
     }
@@ -4148,7 +4262,7 @@ for(let i=0;i<2;i++) {
         'change',
         e=>{
 
-            spots[i].enabled=e.target.checked;
+            editEye('enabled',e.target.checked,i);
 
             syncSettings();
         }
@@ -4167,8 +4281,7 @@ for(let i=0;i<2;i++) {
             'input',
             e=>{
 
-                spots[i][property.toLowerCase()]=
-                    +e.target.value;
+                editEye(property.toLowerCase(),+e.target.value,i);
 
                 syncSettings();
             }
@@ -4275,7 +4388,7 @@ function initialize() {
     setEnvironmentMode();
 
     console.log(
-        'Functional Vision Simulator v8.4.2 initialized'
+        'Functional Vision Simulator v8.5 initialized'
     );
 }
 
